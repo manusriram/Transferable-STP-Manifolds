@@ -1,0 +1,6 @@
+# Versions used for results in results/ (Python 3.14, macOS arm64)
+numpy>=2.0        # tested 2.5.3
+scipy             # tested 1.18.1
+torch>=2.0        # tested 2.15.0
+pot>=0.9          # tested 0.9.7.post1 (imported as ot)
+matplotlib        # tested 3.11.2
