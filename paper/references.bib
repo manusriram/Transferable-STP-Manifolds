@@ -1,0 +1,537 @@
+@article{monge1781memoire,
+  title     = {M{\'e}moire sur la th{\'e}orie des d{\'e}blais et des remblais},
+  author    = {Monge, Gaspard},
+  journal   = {Histoire de l'Acad{\'e}mie Royale des Sciences de Paris},
+  pages     = {666--704},
+  year      = {1781}
+}
+% USE: replaces \ref{monge} — origin of the transport problem.
+
+@article{kantorovich1942translocation,
+  title     = {On the translocation of masses},
+  author    = {Kantorovich, Leonid V.},
+  journal   = {Comptes Rendus (Doklady) de l'Acad{\'e}mie des Sciences de l'URSS},
+  volume    = {37},
+  pages     = {199--201},
+  year      = {1942}
+}
+% USE: replaces \ref{kantorovich} — relaxed/dual formulation your W_p^p is stated in.
+
+@book{villani2009optimal,
+  title     = {Optimal Transport: Old and New},
+  author    = {Villani, C{\'e}dric},
+  volume    = {338},
+  series    = {Grundlehren der mathematischen Wissenschaften},
+  publisher = {Springer},
+  year      = {2009}
+}
+% USE: standard textbook citation for the W_p definition and its basic metric properties.
+
+
+% ---------------------------------------------------------------------
+% [2] COMPUTATIONAL COST OF OT — Preliminaries, the O(n^{5/2} log n)
+% and O(n^2/eps^3) claims (currently uncited in your draft)
+% ---------------------------------------------------------------------
+
+@article{peyre2019computational,
+  title     = {Computational Optimal Transport: With Applications to Data Science},
+  author    = {Peyr{\'e}, Gabriel and Cuturi, Marco},
+  journal   = {Foundations and Trends in Machine Learning},
+  volume    = {11},
+  number    = {5--6},
+  pages     = {355--607},
+  year      = {2019}
+}
+% USE: standard citation for OT's cubic/near-cubic worst-case complexity.
+
+@article{cuturi2013sinkhorn,
+  title     = {Sinkhorn Distances: Lightspeed Computation of Optimal Transport},
+  author    = {Cuturi, Marco},
+  journal   = {Advances in Neural Information Processing Systems},
+  volume    = {26},
+  pages     = {2292--2300},
+  year      = {2013}
+}
+% USE: replaces \ref{sinkhorn} — the algorithm your draft names by that label.
+
+@inproceedings{altschuler2017near,
+  title     = {Near-Linear Time Approximation Algorithms for Optimal Transport via {S}inkhorn Iteration},
+  author    = {Altschuler, Jason and Weed, Jonathan and Rigollet, Philippe},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  year      = {2017}
+}
+% USE: source of the O(n^2/eps^3)-type Sinkhorn rate your Preliminaries states.
+
+@inproceedings{lee2014path,
+  title     = {Path Finding Methods for Linear Programming: Solving Linear Programs in {$\tilde{O}(\sqrt{\mathrm{rank}})$} Iterations and Faster Algorithms for Maximum Flow},
+  author    = {Lee, Yin Tat and Sidford, Aaron},
+  booktitle = {IEEE 55th Annual Symposium on Foundations of Computer Science (FOCS)},
+  pages     = {424--433},
+  year      = {2014}
+}
+% USE: source of the specific O(n^{5/2} log n) interior-point exponent you quote.
+
+@article{flamary2021pot,
+  title     = {{POT}: {P}ython Optimal Transport},
+  author    = {Flamary, R{\'e}mi and Courty, Nicolas and Gramfort, Alexandre and Alaya, Mokhtar Z. and Boisbunon, Aur{\'e}lie and Chambon, Stanislas and Chapel, Laetitia and Corenflos, Adrien and Fatras, Kilian and Fournier, Nemo and Gautheron, L{\'e}o and Gayraud, Nathalie T. H. and Janati, Hicham and Rakotomamonjy, Alain and Redko, Ievgen and Rolet, Antoine and Schutz, Antony and Seguy, Vivien and Sutherland, Danica J. and Tavenard, Romain and Tong, Alexander and Vayer, Titouan},
+  journal   = {Journal of Machine Learning Research},
+  volume    = {22},
+  number    = {78},
+  pages     = {1--8},
+  year      = {2021}
+}
+% USE: the library you'd cite for the exact-OT baseline in your experiments.
+
+
+% ---------------------------------------------------------------------
+% [3] SLICED OPTIMAL TRANSPORT — Introduction, "the branch of SOT began
+% to grow," and the (currently truncated) SW_p^p definition
+% ---------------------------------------------------------------------
+
+@inproceedings{rabin2011wasserstein,
+  title     = {{W}asserstein Barycenter and Its Application to Texture Mixing},
+  author    = {Rabin, Julien and Peyr{\'e}, Gabriel and Delon, Julie and Bernot, Marc},
+  booktitle = {International Conference on Scale Space and Variational Methods in Computer Vision (SSVM)},
+  pages     = {435--446},
+  publisher = {Springer},
+  year      = {2011}
+}
+% USE: origin of the slicing idea — first paper to project-and-average 1D OT costs.
+
+@article{bonneel2015sliced,
+  title     = {Sliced and {R}adon {W}asserstein Barycenters of Measures},
+  author    = {Bonneel, Nicolas and Rabin, Julien and Peyr{\'e}, Gabriel and Pfister, Hanspeter},
+  journal   = {Journal of Mathematical Imaging and Vision},
+  volume    = {51},
+  number    = {1},
+  pages     = {22--45},
+  year      = {2015}
+}
+% USE: the standard citation for the Sliced Wasserstein distance itself.
+
+
+@inproceedings{kolouri2019generalized,
+  title     = {Generalized Sliced {W}asserstein Distances},
+  author    = {Kolouri, Soheil and Nadjahi, Kimia and Simsekli, Umut and Badeau, Roland and Rohde, Gustavo},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {32},
+  pages     = {261--272},
+  year      = {2019}
+}
+% USE: cited in Related work -- the slicer W_xi(x)=<xi,Phi(x)> is a generalized slice in this sense.
+
+@article{nguyen2025introduction,
+  title     = {An Introduction to Sliced Optimal Transport},
+  author    = {Nguyen, Khai},
+  journal   = {arXiv preprint arXiv:2508.12519},
+  year      = {2025}
+}
+% USE: single best survey citation for "sliced OT began to grow" in your Introduction.
+
+
+% ---------------------------------------------------------------------
+% [4] SLICED TRANSPORT *PLANS* — your direct lineage. \ref{min-STP}
+% must become \citep{liu2025minstp}; Assumption 3.2, Lemma A.5/A.6 all
+% point here.
+% ---------------------------------------------------------------------
+
+@article{liu2025minstp,
+  title     = {Efficient Transferable Optimal Transport via Min-Sliced Transport Plans},
+  author    = {Liu, Xinran and Akbari, Elaheh and Diaz Martin, Rocio and NaderiAlizadeh, Navid and Kolouri, Soheil},
+  journal   = {arXiv preprint arXiv:2511.19741},
+  note      = {arXiv:2511.19741v4; theorem and lemma numbers cited in this paper refer to this version},
+  year      = {2025}
+}
+% USE: the paper you extend. Replaces every \ref{min-STP} in the draft.
+
+@inproceedings{liu2025expected,
+  title     = {Expected Sliced Transport Plans},
+  author    = {Liu, Xinran and Diaz Martin, Rocio and Bai, Yikun and Shahbazi, Ashkan and Thorpe, Matthew and Aldroubi, Akram and Kolouri, Soheil},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2025}
+}
+% USE: origin of "expected lifted plan" / J_eta — the object your Definition 3.3-equivalent is built on.
+
+@inproceedings{mahey2023fast,
+  title     = {Fast Optimal Transport through Sliced Generalized {W}asserstein Geodesics},
+  author    = {Mahey, Guillaume and Chapel, Laetitia and Gasso, Gilles and Bonet, Cl{\'e}ment and Courty, Nicolas},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  pages     = {35350--35385},
+  year      = {2023}
+}
+% USE: min-STP coincides with min-SWGG from this paper when f is linear — needed to place your work relative to it.
+
+@inproceedings{chapel2025differentiable,
+  title     = {Differentiable Generalized Sliced {W}asserstein Plans},
+  author    = {Chapel, Laetitia and Tavenard, Romain and Vaiter, Samuel},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2025}
+}
+% USE: DGSWP — the Gaussian-noise/Stein's-lemma alternative to your Laplace approach; needed for the LapSum-vs-DGSWP contrast.
+
+@article{tanguy2025sliced,
+  title     = {Sliced Transport Plans},
+  author    = {Tanguy, Eloi and Chapel, Laetitia and Delon, Julie},
+  journal   = {arXiv preprint arXiv:2508.01243},
+  year      = {2025}
+}
+% USE: most recent general-measure extension of STP — belongs in your Related Work paragraph.
+
+@inproceedings{rowland2019orthogonal,
+  title     = {Orthogonal Estimation of {W}asserstein Distances},
+  author    = {Rowland, Mark and Hron, Jiri and Tang, Yunhao and Choromanski, Krzysztof and Sarlos, Tamas and Weller, Adrian},
+  booktitle = {International Conference on Artificial Intelligence and Statistics (AISTATS)},
+  pages     = {186--195},
+  year      = {2019}
+}
+% USE: first paper to lift a 1D plan via an injective projection — the origin of the technique your Injectivity lemma formalizes.
+
+@inproceedings{struski2025lapsum,
+  title     = {{L}ap{S}um -- One Method to Differentiate Them All: Ranking, Sorting and Top-k Selection},
+  author    = {Struski, {\L}ukasz and Bednarczyk, Micha{\l} B. and Podolak, Igor T. and Tabor, Jacek},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2025}
+}
+% USE: the actual reason the perturbation is Laplace, not Gaussian — cite this when you justify that choice (see §3.7 of the review).
+
+
+% ---------------------------------------------------------------------
+% [5] SLICED OT ON MANIFOLDS — the literature your title puts you in.
+% This block is your Related Work paragraph on manifolds; Bonet
+% co-organizes GDDL and wrote most of it.
+% ---------------------------------------------------------------------
+
+@inproceedings{bonet2023spherical,
+  title     = {Spherical Sliced-{W}asserstein},
+  author    = {Bonet, Cl{\'e}ment and Berg, Paul and Courty, Nicolas and Septier, Fran{\c{c}}ois and Drumetz, Lucas and Pham, Minh-Tan},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2023}
+}
+% USE: directly competing method on the exact manifold (sphere) your experiment uses — must be in Related Work.
+
+@inproceedings{bonet2023hyperbolic,
+  title     = {Hyperbolic Sliced-{W}asserstein via Geodesic and Horospherical Projections},
+  author    = {Bonet, Cl{\'e}ment and Chapel, Laetitia and Drumetz, Lucas and Courty, Nicolas},
+  booktitle = {Proceedings of the 2nd Annual Workshop on Topology, Algebra, and Geometry in Machine Learning (TAG-ML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {221},
+  pages     = {334--370},
+  year      = {2023}
+}
+% USE: source of the horospherical-projection idea for a concrete manifold Phi, and part of the manifold-SW related-work set.
+
+@article{bonet2025cartan,
+  title     = {Sliced-{W}asserstein Distances and Flows on {C}artan--{H}adamard Manifolds},
+  author    = {Bonet, Cl{\'e}ment and Drumetz, Lucas and Courty, Nicolas},
+  journal   = {Journal of Machine Learning Research},
+  volume    = {26},
+  number    = {32},
+  pages     = {1--76},
+  year      = {2025}
+}
+% USE: closest prior art on general manifolds; your "curvature-free" remark directly contrasts with their non-positive-curvature requirement.
+
+@inproceedings{tran2024stereographic,
+  title     = {Stereographic Spherical Sliced {W}asserstein Distances},
+  author    = {Tran, Huy and Bai, Yikun and Kothapalli, Abihith and Shahbazi, Ashkan and Liu, Xinran and Diaz Martin, Rocio and Kolouri, Soheil},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2024}
+}
+% USE: alternative choice of Phi for the sphere (stereographic vs. geodesic projection) — same author lineage as min-STP.
+
+@article{quellmalz2023sliced,
+  title     = {Sliced Optimal Transport on the Sphere},
+  author    = {Quellmalz, Michael and Beinert, Robert and Steidl, Gabriele},
+  journal   = {Inverse Problems},
+  volume    = {39},
+  number    = {10},
+  pages     = {105005},
+  year      = {2023}
+}
+% USE: another sphere-SW method — needed so Related Work isn't Bonet-only.
+
+@inproceedings{rustamov2023intrinsic,
+  title     = {Intrinsic Sliced {W}asserstein Distances for Comparing Collections of Probability Distributions on Manifolds and Graphs},
+  author    = {Rustamov, Raif M. and Majumdar, Subhabrata},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {29388--29415},
+  year      = {2023}
+}
+% USE: source of the Laplace-Beltrami-eigenfunction idea for an isometry-equivariant Phi, if you keep that remark.
+
+@article{delon2010fast,
+  title     = {Fast Transport Optimization for {M}onge Costs on the Circle},
+  author    = {Delon, Julie and Salomon, Julien and Sobolevski, Andrei},
+  journal   = {SIAM Journal on Applied Mathematics},
+  volume    = {70},
+  number    = {7},
+  pages     = {2239--2258},
+  year      = {2010}
+}
+% USE: algorithm actually needed to solve 1D OT on the great circles a spherical Phi projects onto.
+
+
+% ---------------------------------------------------------------------
+% [6] ANALYSIS / PROBABILITY MACHINERY your proofs explicitly invoke
+% ---------------------------------------------------------------------
+
+@book{aliprantis2006infinite,
+  title     = {Infinite Dimensional Analysis: A Hitchhiker's Guide},
+  author    = {Aliprantis, Charalambos D. and Border, Kim C.},
+  edition   = {3rd},
+  publisher = {Springer},
+  year      = {2006}
+}
+% USE: source of Berge's Maximum Theorem, which your Transferability proof sketch names as a bullet point but doesn't cite.
+
+@book{kechris1995classical,
+  title     = {Classical Descriptive Set Theory},
+  author    = {Kechris, Alexander S.},
+  series    = {Graduate Texts in Mathematics},
+  volume    = {156},
+  publisher = {Springer},
+  year      = {1995}
+}
+% USE: source of the Jankov–von Neumann selection theorem needed to fix the general (non-countable) Injectivity lemma.
+
+@book{dudley2002real,
+  title     = {Real Analysis and Probability},
+  author    = {Dudley, Richard M.},
+  edition   = {2nd},
+  publisher = {Cambridge University Press},
+  year      = {2002}
+}
+% USE: standard reference for the disintegration theorem and weak-convergence facts your appendix proofs use.
+
+@article{cambanis1981theory,
+  title     = {On the Theory of Elliptically Contoured Distributions},
+  author    = {Cambanis, Stamatis and Huang, Steel and Simons, Gordon},
+  journal   = {Journal of Multivariate Analysis},
+  volume    = {11},
+  number    = {3},
+  pages     = {368--385},
+  year      = {1981}
+}
+% USE: justifies the "1D member of the same elliptical family" claim in your Ellipticality lemma.
+
+@book{kotz2001laplace,
+  title     = {The {L}aplace Distribution and Generalizations: A Revisit with Applications to Communications, Economics, Engineering, and Finance},
+  author    = {Kotz, Samuel and Kozubowski, Tomasz J. and Podg{\'o}rski, Krzysztof},
+  publisher = {Birkh{\"a}user},
+  year      = {2001}
+}
+% USE: reference for the multivariate Laplace distribution used in your perturbation W_xi.
+
+
+% ---------------------------------------------------------------------
+% [7] RIEMANNIAN GEOMETRY + TOOLING
+% ---------------------------------------------------------------------
+
+@article{sogge1988concerning,
+  title     = {Concerning the $L^p$ norm of spectral clusters for second-order elliptic operators on compact manifolds},
+  author    = {Sogge, Christopher D.},
+  journal   = {Journal of Functional Analysis},
+  volume    = {77},
+  number    = {1},
+  pages     = {123--138},
+  year      = {1988}
+}
+% USE: eigenfunction sup-norm and gradient bounds used in Lemma~\ref{tail-truncation}.
+
+@article{bates2014embedding,
+  title     = {The embedding dimension of {L}aplacian eigenfunction maps},
+  author    = {Bates, Jonathan},
+  journal   = {Applied and Computational Harmonic Analysis},
+  volume    = {37},
+  number    = {3},
+  pages     = {516--530},
+  year      = {2014}
+}
+% USE: the actual source for "some truncation of the heat embedding is an embedding" --
+% this is NOT in Berard-Besson-Gallot, which only treats the full map into l^2.
+
+@book{lee2013smooth,
+  title     = {Introduction to {S}mooth {M}anifolds},
+  author    = {Lee, John M.},
+  edition   = {2nd},
+  series    = {Graduate Texts in Mathematics},
+  volume    = {218},
+  publisher = {Springer},
+  year      = {2013}
+}
+% USE: Whitney embedding theorem, cited in Corollary~\ref{feature-map-two-tier}.
+
+@article{calder2020lipschitz,
+  title     = {Lipschitz regularity of graph {L}aplacians on random data clouds},
+  author    = {Calder, Jeff and Garc{\'i}a Trillos, Nicol{\'a}s and Lewicka, Marta},
+  journal   = {arXiv preprint arXiv:2007.06679},
+  year      = {2020}
+}
+% USE: the strongest available regularity for graph-Laplacian eigenvectors --
+% L^infty and approximate C^{0,1}. Still short of the C^1 control that
+% openness of the embedding condition would need (Remark~\ref{estimability}).
+
+@book{lee2018riemannian,
+  title     = {Introduction to {R}iemannian Manifolds},
+  author    = {Lee, John M.},
+  edition   = {2nd},
+  series    = {Graduate Texts in Mathematics},
+  volume    = {176},
+  publisher = {Springer},
+  year      = {2018}
+}
+% USE: the moment you write "let (M,g) be a compact Riemannian manifold with geodesic distance d_g," this is the citation.
+
+
+
+% ---------------------------------------------------------------------
+% [8] APPLICATIONS — every application your Introduction claims
+% ("cell differentiation tracking, dynamic modeling") needs a source.
+% ---------------------------------------------------------------------
+
+@article{schiebinger2019optimal,
+  title     = {Optimal-Transport Analysis of Single-Cell Gene Expression Identifies Developmental Trajectories in Reprogramming},
+  author    = {Schiebinger, Geoffrey and Shu, Jian and Tabaka, Marcin and Cleary, Brian and Subramanian, Vidya and Solomon, Aryeh and Gould, Joshua and Liu, Siyan and Lin, Stacie and Berube, Peter and Lee, Lia and Chen, Jenny and Brumbaugh, Justin and Rigollet, Philippe and Hochedlinger, Konrad and Jaenisch, Rudolf and Regev, Aviv and Lander, Eric S.},
+  journal   = {Cell},
+  volume    = {176},
+  number    = {4},
+  pages     = {928--943},
+  year      = {2019}
+}
+% USE: canonical OT-for-cell-differentiation paper — directly backs your "cell differentiation tracking" claim.
+
+@inproceedings{tong2020trajectorynet,
+  title     = {{T}rajectory{N}et: A Dynamic Optimal Transport Network for Modeling Cellular Dynamics},
+  author    = {Tong, Alexander and Huang, Jessie and Wolf, Guy and van Dijk, David and Krishnaswamy, Smita},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {9526--9536},
+  year      = {2020}
+}
+% USE: backs the "dynamic modeling" half of your Introduction's application claim.
+
+@inproceedings{huguet2022manifold,
+  title     = {Manifold Interpolating Optimal-Transport Flows for Trajectory Inference},
+  author    = {Huguet, Guillaume and Magruder, D. S. and Tong, Alexander and Fasina, Oluwadamilola and Kuchroo, Manik and Wolf, Guy and Krishnaswamy, Smita},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {35},
+  pages     = {29705--29718},
+  year      = {2022}
+}
+% USE: combines manifold + OT + trajectory inference — the closest-in-spirit applied paper to your stated motivation.
+
+@article{klimovskaia2020poincare,
+  title     = {{P}oincar{\'e} Maps for Analyzing Complex Hierarchies in Single-Cell Data},
+  author    = {Klimovskaia, Anna and Lopez-Paz, David and Bottou, L{\'e}on and Nickel, Maximilian},
+  journal   = {Nature Communications},
+  volume    = {11},
+  pages     = {2966},
+  year      = {2020}
+}
+% USE: evidence that single-cell data genuinely lives on a (non-Euclidean, hyperbolic) manifold — supports your core premise.
+
+
+% --- Restored: cited in the completed draft ---
+
+@book{santambrogio2015optimal,
+  title     = {Optimal Transport for Applied Mathematicians},
+  author    = {Santambrogio, Filippo},
+  series    = {Progress in Nonlinear Differential Equations and Their Applications},
+  volume    = {87},
+  publisher = {Birkh{\"a}user},
+  year      = {2015}
+}
+
+@article{courty2017optimal,
+  title     = {Optimal Transport for Domain Adaptation},
+  author    = {Courty, Nicolas and Flamary, R{\'e}mi and Tuia, Devis and Rakotomamonjy, Alain},
+  journal   = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume    = {39},
+  number    = {9},
+  pages     = {1853--1865},
+  year      = {2017}
+}
+
+@inproceedings{lipman2023flow,
+  title     = {Flow Matching for Generative Modeling},
+  author    = {Lipman, Yaron and Chen, Ricky T. Q. and Ben-Hamu, Heli and Nickel, Maximilian and Le, Matthew},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2023}
+}
+
+@article{tong2024improving,
+  title     = {Improving and Generalizing Flow-Based Generative Models with Minibatch Optimal Transport},
+  author    = {Tong, Alexander and Fatras, Kilian and Malkin, Nikolay and Huguet, Guillaume and Zhang, Yanlei and Rector-Brooks, Jarrid and Wolf, Guy and Bengio, Yoshua},
+  journal   = {Transactions on Machine Learning Research},
+  year      = {2024}
+}
+
+@inproceedings{bonet2023spd,
+  title     = {Sliced-{W}asserstein on Symmetric Positive Definite Matrices for {M}/{EEG} Signals},
+  author    = {Bonet, Cl{\'e}ment and Mal{\'e}zieux, Beno{\^i}t and Rakotomamonjy, Alain and Drumetz, Lucas and Moreau, Thomas and Kowalski, Matthieu and Courty, Nicolas},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  pages     = {2777--2805},
+  year      = {2023}
+}
+
+
+% ---------------------------------------------------------------------
+% [8] SPECTRAL / HEAT-KERNEL EMBEDDINGS, GRAPH LAPLACIAN CONVERGENCE,
+%     DISTORTION, AND POINT-SEPARATION
+% ---------------------------------------------------------------------
+
+@article{berard1994embedding,
+  title   = {Embedding {R}iemannian manifolds by their heat kernel},
+  author  = {B{\'e}rard, Pierre and Besson, G{\'e}rard and Gallot, Sylvain},
+  journal = {Geometric and Functional Analysis},
+  volume  = {4},
+  number  = {4},
+  pages   = {373--398},
+  year    = {1994}
+}
+% USE: heat-kernel embedding (5); pullback-metric expansion in the curvature proposition.
+
+@article{portegies2016embeddings,
+  title   = {Embeddings of {R}iemannian manifolds with heat kernels and eigenfunctions},
+  author  = {Portegies, Jacobus W.},
+  journal = {Communications on Pure and Applied Mathematics},
+  volume  = {69},
+  number  = {3},
+  pages   = {478--518},
+  year    = {2016}
+}
+% USE: quantitative truncation threshold K_0 in the spectral admissibility proposition.
+
+@inproceedings{belkin2007convergence,
+  title     = {Convergence of {L}aplacian Eigenmaps},
+  author    = {Belkin, Mikhail and Niyogi, Partha},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {19},
+  pages     = {129--136},
+  year      = {2006}
+}
+% USE: graph-Laplacian eigenvectors converge to Laplace-Beltrami eigenfunctions (estimability).
+% NOTE: convergence here is L^2/L^infty, not C^1; see calder2020lipschitz and Remark~\ref{estimability}.
+
+@article{calder2022improved,
+  title   = {Improved spectral convergence rates for graph {L}aplacians on $\varepsilon$-graphs and {k-NN} graphs},
+  author  = {Calder, Jeff and Garc{\'i}a Trillos, Nicol{\'a}s},
+  journal = {Applied and Computational Harmonic Analysis},
+  volume  = {60},
+  pages   = {123--175},
+  year    = {2022}
+}
+% USE: rates for the same convergence (estimability).
+
+@article{gromov1983filling,
+  title   = {Filling {R}iemannian manifolds},
+  author  = {Gromov, Mikhael},
+  journal = {Journal of Differential Geometry},
+  volume  = {18},
+  number  = {1},
+  pages   = {1--147},
+  year    = {1983}
+}
+% USE: universal lower bound on embedding distortion; corrects the curvature/distortion claim.
+

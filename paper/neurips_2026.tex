@@ -1,0 +1,1181 @@
+\documentclass{article}
+
+\usepackage[dblblindworkshop,final]{neurips_2026}
+\workshoptitle{[[ FULL WORKSHOP NAME, e.g. Geometry-grounded Deep Learning (GDDL) ]]}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{mathtools}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\M}{\mathcal M}
+\newcommand{\Mh}{\mathcal M_h}
+\newcommand{\F}{\mathcal F}
+\newcommand{\X}{\mathcal X}
+\newcommand{\PM}{\mathcal P(\M)}
+\newcommand{\PpM}{\mathcal P_p(\M)}
+\newcommand{\Pat}{\mathcal P_{\mathrm{at}}(\M)}
+\newcommand{\At}{\mathcal A}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Lip}{\operatorname{Lip}}
+\newcommand{\Lap}{\operatorname{Lap}}
+\newcommand{\STP}{\mathrm{STP}}
+\newcommand{\CM}{C(\M)}
+\newcommand{\minSTP}{\mathrm{min}\textrm{-}\STP}
+\newcommand{\SdOne}{\mathbb S^{d-1}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\Isom}{\operatorname{Isom}}
+\newcommand{\Ric}{\operatorname{Ric}}
+\newcommand{\Scal}{\operatorname{Scal}}
+\DeclareMathOperator*{\esssup}{ess\,sup}
+\DeclareMathOperator{\rank}{rank}
+
+\title{Transferable Sliced Transport Plans on Riemannian Manifolds}
+\workshoptitle{Geometric Distributional Deep Learning}
+
+\author{%
+  Manu Sriram \\
+  Plano West Senior High School \\
+  Plano, TX 75093 \\
+  \texttt{manusriram@icloud.com} \\
+}
+
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+    Sliced optimal transport plans are computationally efficient alternatives to optimal transport, producing couplings between measures by lifting 1-D optimal plans to the ambient space. Recently introduced, $\minSTP$ optimizes the slicer and is transferable; however, it is defined on compact subsets of $\mathbb R^d$ and utilizes a Laplace perturbation. We analyze what the perturbation must accomplish, reduce those requirements to a single property, and show that they hold exactly when the pairwise increments of the perturbation are atomless. We then find transferability extends to any closed, connected Riemannian manifold with geodesic cost. From this, we establish feature-map perturbations with quantitative bounds and an intrinsic instantiation from the Laplace--Beltrami spectrum. Experimentation on the sphere $\mathbb S^2$ and on a Gaussian random field-perturbed sphere, where the drift is not an isometry and the feature map is estimated from samples, shows that transferred slicers start near the converged optimum, and measures the bi-Lipschitz constants that enter the bounds.
+\end{abstract}
+
+\section{Introduction}
+
+Optimal transport (OT) gives both a geometric distance and an optimal coupling between distributions, and is used in domain adaptation \citep{courty2017optimal}, flow-based modeling \citep{lipman2023flow, tong2024improving}, and single-cell trajectory inference \citep{schiebinger2019optimal, tong2020trajectorynet}. Its main limitation is computational cost. Exact solvers scale as $\mathcal O(n^3 \log n)$ in the number of support points, interior point methods reach $\tilde{\mathcal O}(n^{5/2} \log n)$ \citep{peyre2019computational, lee2014path}, and entropic regularization \citep{cuturi2013sinkhorn} gives an $\epsilon$-approximation in $\tilde{\mathcal O}(n^2/\epsilon^3)$ \citep{altschuler2017near}.
+
+Sliced optimal transport (SOT) \citep{rabin2011wasserstein, bonneel2015sliced} projects the data to one dimension and averages the transport costs over all directions. The resulting sliced Wasserstein distance (SW) is computable in $\mathcal O(n \log n)$ per slice but does not produce a plan. Recent work recovers couplings from sliced transport by projecting the data with a \emph{slicer}, a map $f$ from the data space to $\mathbb R$, lifting the one-dimensional optimal plan between the projections back to the ambient space, and minimizing or averaging over slicers. \citet{liu2025minstp} introduce the min-sliced transport plan ($\minSTP$), which minimizes the cost over the slicer $f: \mathbb R^d \to \mathbb R$, and prove \emph{transferability}, meaning that the optimal slicers vary continuously with the input measures. They replace $f$ by the perturbed slicer $f(x) + \eta\langle\xi, x\rangle$, where $\xi\in\mathbb R^d$ is a random vector with a multivariate Laplace distribution and $\eta>0$ the noise level, and define the construction on compact subsets of $\mathbb R^d$.
+
+Much of the data for which transferability is useful lies on manifolds, including directional data on spheres, single-cell embeddings in hyperbolic space \citep{klimovskaia2020poincare}, and dynamical populations \citep{huguet2022manifold}. Sliced OT distances have been defined on spheres \citep{bonet2023spherical, tran2024stereographic}, hyperbolic spaces \citep{bonet2023hyperbolic}, Cartan--Hadamard manifolds \citep{bonet2025cartan}, and SPD matrices \citep{bonet2023spd}, but these do not produce couplings or address transferability. We determine the role of the Laplace perturbation in $\minSTP$ and extend the construction to Riemannian manifolds. A manifold has no linear structure of its own, so $\langle\xi,x\rangle$ is defined only through an embedding, and the extension requires a characterization of which perturbations preserve transferability. Theorem~\ref{characterization} answers this on any compact metric space, and Corollary~\ref{feature-map-two-tier} turns the answer into perturbations built from a feature map $\Phi:\M\to\mathbb R^K$.
+
+\subsection{Contributions}
+
+\begin{itemize}
+    \item \textbf{Admissible perturbations.} We define admissibility of a perturbation family $\{W_\xi\}$ by three requirements of $\minSTP$ (almost-sure injectivity, consistency, and joint continuity) and prove that $\{W_\xi\}$ is admissible if and only if $\mathbb P(W_\xi(x) - W_\xi(x') = a) = 0$ for every $a\in\mathbb R$ and every pair $x\ne x'$ (Theorem~\ref{characterization}). We show that the restriction to discrete measures is necessary (Proposition~\ref{obstruction}).
+
+    \item \textbf{Transferability on manifolds.} We extend the transferability of \citet{liu2025minstp} to closed, connected Riemannian manifolds with geodesic cost (Theorem~\ref{transferability}). For feature-map perturbations $W_\xi(x) = \langle \xi, \Phi(x)\rangle$ with multivariate Laplace noise, the family is admissible if and only if $\Phi$ is injective (Corollary~\ref{feature-map-two-tier}), so by the Whitney embedding theorem admissible families exist on every such manifold. The Laplace--Beltrami spectrum gives an intrinsic feature map (Proposition~\ref{spectral-admissibility}) that is estimable from samples (Remark~\ref{estimability}). The construction is equivariant under isometries (Proposition~\ref{general-equivariance} and Corollary~\ref{equivariance}).
+
+    \item \textbf{Experiments.} We test transferability on a gradual drift sequence on the sphere $\mathbb S^2$ and on a bumpy sphere $\Mh$, where the drift is not an isometry and the feature map is estimated from samples with a graph Laplacian. On both surfaces, transferred slicers have lower cost than random slicers and than the best of $1024$ untrained slicers in every seed--task cell (one seed at one task), and their suboptimality increases with drift. We also measure the bi-Lipschitz constants $c_\Phi, L_\Phi$ that appear in the quantitative bounds.
+\end{itemize}
+
+\section{Related work}
+
+\textbf{Sliced transport plans.} \citet{rowland2019orthogonal} introduced lifting a one-dimensional optimal plan from a projection, choosing among optimal matchings when projected values coincide, and later work requires the slicer to be injective. Min-SWGG \citep{mahey2023fast} optimizes the lifted plan over linear slices. Slicers of the form $\langle\xi,\Phi(\cdot)\rangle$ for a feature map $\Phi$ are the generalized slices of \citet{kolouri2019generalized}, and Assumption~\ref{feature-map} uses this construction as a perturbation. Expected sliced transport plans \citep{liu2025expected} average lifted plans over slices and define a metric. \citet{chapel2025differentiable} make the objective differentiable with Gaussian smoothing, and \citet{tanguy2025sliced} extend these constructions to general measures. By Proposition~\ref{obstruction}, for measures with a non-zero absolutely continuous part on a manifold of dimension at least two, the lift of Definition~\ref{lift} through a Lipschitz slicer with almost everywhere non-zero gradient does not exist. \citet{liu2025minstp} study the transferability of optimized slicers with Laplace perturbations, using the closed-form differentiable sorting of LapSum \citep{struski2025lapsum}.
+
+\textbf{Sliced OT on manifolds.} On the sphere, sliced Wasserstein discrepancies have been constructed with geodesic projections onto great circles \citep{bonet2023spherical}, whose one-dimensional subproblems are solved in closed form by \citet{delon2010fast}, with stereographic projection \citep{tran2024stereographic}, and with spherical Radon transforms \citep{quellmalz2023sliced}. Other constructions use geodesic and horospherical projections on hyperbolic space \citep{bonet2023hyperbolic}, Cartan--Hadamard manifolds \citep{bonet2025cartan}, and Laplace--Beltrami eigenfunctions \citep{rustamov2023intrinsic}. We extend plan-producing, transferable sliced OT to manifolds.
+
+\section{Preliminaries}
+
+Let $\M$ be a closed (compact and without boundary), connected Riemannian manifold with geodesic distance $d$ \citep{lee2018riemannian}. Since $\M$ is compact, every measure on $\M$ has finite moments of all orders, and $W_p$ metrizes the weak topology for every $p \in [1, \infty)$ \citep{villani2009optimal}. The results before Section~\ref{spectral} use only that $(\M,d)$ is a compact, connected metric space, except the existence statement of Corollary~\ref{feature-map-two-tier}, which uses the Whitney embedding theorem. The absence of boundary is used in Section~\ref{spectral} and in Remark~\ref{injectivity-on-supports}.
+
+\textbf{Optimal transport.} Following \citet{monge1781memoire} and \citet{kantorovich1942translocation}, the Wasserstein-$p$ distance between $\mu,\nu\in \PpM$, $p\in[1,\infty)$, is
+\begin{gather*}W_p^p(\mu,\nu) \coloneqq \inf_{\gamma\in\Gamma(\mu,\nu)}\int_{\M\times\M} d(x,y)^p\,\mathrm{d}\gamma(x,y),\\
+\Gamma(\mu,\nu) \coloneqq \{\gamma \in \mathcal P(\M\times\M) : \pi^1_\sharp \gamma = \mu,\ \pi^2_\sharp \gamma = \nu\},
+\end{gather*}
+where $\Gamma(\mu,\nu)$ is the set of admissible couplings and $\pi^i$ are the coordinate projections. On $n$ atoms this program costs $\mathcal O(n^3\log n)$ to solve exactly. For measures on $\mathbb R^d$, the sliced Wasserstein distance \citep{rabin2011wasserstein, bonneel2015sliced}, $\mathrm{SW}_p^p(\mu,\nu) \coloneqq \int_{\SdOne} W_p^p(\langle \theta, \cdot\rangle_\sharp\mu, \langle \theta, \cdot\rangle_\sharp\nu)\, \mathrm{d}\sigma(\theta)$ with $\sigma$ uniform on $\SdOne$, reduces the problem to one-dimensional problems solvable by sorting in $\mathcal O(n\log n)$, but does not give a coupling.
+
+\textbf{Discrete measures.} A measure $\mu\in\PM$ is \emph{discrete} if it is purely atomic. We write $\At(\mu)$ for its set of atoms, which is countable and satisfies $\mu(\At(\mu))=1$, and $\Pat$ for the set of discrete measures. We call $\mu$ \emph{finitely supported} if $\At(\mu)$ is finite. If $\At(\mu)$ is finite then $\supp\mu=\At(\mu)$, but a discrete $\mu$ with dense atoms has $\supp\mu=\M$, so results that use countability are stated in terms of $\At(\mu)$.
+
+\textbf{Sliced transport plans.} For $\alpha, \beta \in \mathcal P(\mathbb R)$, let $\sigma(\alpha, \beta) \coloneqq (Q_\alpha, Q_\beta)_\sharp\lambda_{[0,1]}$ denote the monotone coupling, where $Q_\alpha, Q_\beta$ are the quantile functions of $\alpha,\beta$ and $\lambda_{[0,1]}$ is Lebesgue measure on $[0,1]$. The monotone coupling is optimal for every $p\ge 1$ and is the unique optimal coupling for $p>1$ \citep{santambrogio2015optimal}. For a Borel map $g:\M\to\mathbb R$, let $\sigma_g \coloneqq \sigma(g_\sharp \mu, g_\sharp \nu)$.
+
+\begin{definition}[Lift]\label{lift}
+    Let $\mu,\nu\in\PM$ and let $g:\M\to\mathbb R$ be Borel and injective on a Borel set $A\subseteq \M$ with $\mu(A)=\nu(A)=1$. The \emph{lift} of $\sigma_g$ is the coupling $\gamma_g\in\Gamma(\mu,\nu)$ with $(g,g)_\sharp \gamma_g = \sigma_g$. By the proof of Lemma~\ref{injectivity}, $\gamma_g$ exists, is unique, and equals $\big((g|_A)^{-1},(g|_A)^{-1}\big)_\sharp\sigma_g$.
+\end{definition}
+\begin{definition}[Sliced transport plan]\label{stp}
+    Let $\mu,\nu\in \Pat$ and let $\F_{\mathrm{inj}}\coloneqq\{f\in\F: f\ \text{injective on}\ \At(\mu)\cup\At(\nu)\}$, where $\F$ is the slicer family of Assumption~\ref{slicer-family} (Section~\ref{sec:method}). Following \citet{liu2025minstp}, define
+    \[\STP_p^p(\mu,\nu;f)\coloneqq \int_{\M^2} d(x,y)^p\, \mathrm{d}\gamma_f(x,y),\qquad \minSTP_p^p(\mu,\nu) \coloneqq \inf_{f\in\F_{\mathrm{inj}}} \STP_p^p(\mu,\nu;f).\]
+\end{definition}
+
+The definition requires $\mu,\nu\in\Pat$. If $\mu$ has a non-zero absolutely continuous part and $\dim\M\ge2$, then by Proposition~\ref{obstruction} no Lipschitz slicer with almost everywhere non-zero gradient is injective on a set of full $\mu$-measure, so the lift and $\STP_p^p(\mu,\nu;f)$ are undefined for every such $f$. For non-atomic $\mu$, $\At(\mu)=\emptyset$, so injectivity on the atoms imposes no condition and $\F_{\mathrm{inj}}=\F$.
+
+Since $\gamma_f$ is an admissible coupling of $\mu$ and $\nu$,
+\begin{equation}\label{inequality}
+    W_p^p(\mu,\nu) \le \minSTP_p^p(\mu,\nu) \le \STP_p^p(\mu,\nu;f)\qquad\text{for every }f\in\F_{\mathrm{inj}},
+\end{equation}
+and for injective $f$, $\STP_p$ is a metric on discrete measures \citep{chapel2025differentiable, liu2025minstp}. For finitely supported $\mu,\nu$ the infimum is attained, and for discrete $\mu,\nu$ with infinitely many atoms we keep the infimum (Remark~\ref{attainment}).
+
+\section{Methodology and Theory}
+\label{sec:method}
+
+Lemma~\ref{limit-STP} and Theorem~\ref{transferability} adapt results of \citet{liu2025minstp} from compact subsets of $\mathbb R^d$ to $\M$, and the proof of Proposition~\ref{joint-cont} uses analogues of their Lemmas~8.5 and~8.6. All other results are new. In particular, admissibility (Definition~\ref{admissibility}) is defined for a general perturbation family $\{W_\xi\}$, of which the Laplace perturbation of \citet{liu2025minstp} is one example.
+
+Throughout this section we fix $p\in[1,\infty)$. Let $(\Omega, \mathcal A, \mathbb P)$ be a probability space and let $W:\Omega \to \CM$, $\xi\mapsto W_\xi$, be Borel measurable, where $\CM$ has the sup-norm topology. Since the evaluation map $\CM \times \M \to \mathbb R$, $(h,x)\mapsto h(x)$, is jointly continuous, $(\xi, x) \mapsto W_\xi(x)$ is jointly measurable. From Assumption~\ref{feature-map} onward, $\xi$ also denotes the $\mathbb R^K$-valued random vector that indexes the family.
+
+\begin{assumption}[Slicer family]\label{slicer-family}
+    For fixed $L, B > 0$, $\mathcal F\coloneqq \{f\in C(\M) : \Lip(f)\le L, \|f\|_\infty \le B\}$, where $\Lip(f)$ is the Lipschitz seminorm of $f$ on $(\M, d)$. By the Arzel\`a--Ascoli theorem \citep{dudley2002real}, $\F$ is compact in $(\CM, \|\cdot \|_\infty)$.
+\end{assumption}
+
+\begin{assumption}[Perturbation regularity]\label{perturbation-regularity}
+    $W_\xi$ has almost surely Lipschitz sample paths, i.e., $\Lambda(\xi) \coloneqq \Lip(W_\xi) < \infty$ for $\mathbb P$-a.e.\ $\xi$.
+\end{assumption}
+
+No continuous slicer is injective on a closed, connected $\M$ of dimension at least one (Remark~\ref{injectivity-on-supports}), so injectivity is required only on a Borel set of full $\mu$- and $\nu$-measure, as in Definition~\ref{lift}. By Proposition~\ref{obstruction}, such a set does not exist for measures with a non-zero absolutely continuous part, so the objective below is defined on $\Pat$.
+
+\begin{definition}[Perturbed slicer and objective]\label{perturbed-slicer-objective}
+    Let $\mu,\nu\in\Pat$, $f\in\F$ and $\eta>0$, and let $g_{\eta,\xi} \coloneqq f + \eta W_\xi$, suppressing the dependence on $f$. When $g_{\eta,\xi}$ is injective on $\At(\mu)\cup\At(\nu)$, let $\gamma_{\eta,\xi} \in \Gamma(\mu,\nu)$ be the lift of $\sigma_{g_{\eta,\xi}}$ (Definition~\ref{lift}). By Lemma~\ref{measurability}, $\xi\mapsto\gamma_{\eta,\xi}$ is Borel measurable into $\mathcal P(\M\times\M)$ with the weak topology, so the barycenter and the expectation below are well defined. Define
+    \[J_\eta(\mu,\nu;f) \coloneqq \int_{\M^2} d(x,y)^p\, \mathrm{d}\bar{\gamma}_f^{(\eta)}(x,y) = \mathbb E_\xi \left[\int_{\M^2} d(x,y)^p\, \mathrm{d}\gamma_{\eta,\xi}(x,y)\right],
+    \qquad \bar{\gamma}_f^{(\eta)} \coloneqq \mathbb E_\xi[\gamma_{\eta,\xi}].\]
+\end{definition}
+
+\begin{definition}\label{admissibility}
+    The family $\{W_\xi\}$ is \emph{admissible} if it satisfies the following conditions.
+    \begin{enumerate}[label=\roman*)]
+        \item For every $\eta>0$, every $f\in\F$ and all $\mu,\nu\in\Pat$, the slicer $g_{\eta,\xi}$ is injective on $\At(\mu)\cup\At(\nu)$ for $\mathbb P$-a.e.\ $\xi$, so the lift of Definition~\ref{lift} exists with $A = \At(\mu)\cup\At(\nu)$.
+        \item For all $\mu,\nu\in\Pat$ and every $f\in\F$ injective on $\At(\mu)\cup\At(\nu)$, $\lim_{\eta\to 0}J_\eta(\mu, \nu; f) = \STP_p^p(\mu,\nu; f)$.
+        \item For every $\eta>0$, $J_\eta$ is jointly continuous on $\Pat^2 \times \F$, where $\Pat$ has the $W_p$ topology and $\F$ has the $\|\cdot\|_\infty$ topology.
+    \end{enumerate}
+\end{definition}
+
+Condition (i) makes $J_\eta$ well defined, (ii) makes it consistent with $\STP_p^p$, and (iii) gives transferability through Theorem~\ref{transferability}. All three conditions are quantified over $\Pat$. The following proposition shows that (i) does not extend to measures with a non-zero absolutely continuous part for slicers with almost everywhere non-zero gradient.
+
+\begin{proposition}[Obstruction beyond discrete measures]\label{obstruction}
+Let $\dim\M = m \ge 2$ and let $g:\M\to\mathbb R$ be Lipschitz with $|\nabla g|>0$ almost everywhere. Then $\mathrm{vol}(A)=0$ for every Borel $A\subseteq\M$ on which $g$ is injective. Consequently, if $\mu\in\PM$ has a non-zero absolutely continuous part, then $\mu(A)<1$ for every such $A$, so $g$ is not injective on any Borel set of full $\mu$-measure and the lift of Definition~\ref{lift} does not exist.
+\end{proposition}
+
+Every quantitative result and every experiment below concerns finitely supported measures. The following results reduce the three conditions to a single property, with proofs in Appendix~\ref{app-proofs}.
+
+\begin{lemma}[Injectivity]\label{injectivity}
+    Assume $\mathbb P(W_\xi(x) - W_\xi(x')=a)=0$ for all $x\ne x' \in \M$ and $a\in\mathbb R$, and fix $\eta>0$, $f\in\F$ and $\mu,\nu\in\Pat$. Then for each countable $\X\subset\M$, $g_{\eta,\xi}$ is injective on $\X$ for $\mathbb P$-a.e.\ $\xi$. In particular, $g_{\eta,\xi}$ is injective on $A \coloneqq \At(\mu)\cup\At(\nu)$, which satisfies $\mu(A)=\nu(A)=1$.
+
+    Consequently, for $\mathbb P$-a.e.\ $\xi$ and every $\sigma \in \Gamma\big((g_{\eta,\xi})_{\sharp}\mu, (g_{\eta,\xi})_{\sharp}\nu\big)$, there is exactly one $\gamma\in\Gamma(\mu,\nu)$ with $(g_{\eta,\xi},g_{\eta,\xi})_{\sharp}\gamma = \sigma$, namely $\gamma = \big((g_{\eta,\xi}|_A)^{-1},(g_{\eta,\xi}|_A)^{-1}\big)_\sharp\sigma$.
+\end{lemma}
+
+\begin{lemma}[$J_\eta\to\STP_p^p$ as $\eta\to 0$]\label{limit-STP}
+    Assume the hypothesis of Lemma~\ref{injectivity}. Let $\mu,\nu\in\Pat$ and let $f\in\F$ be injective on $\At(\mu)\cup\At(\nu)$. Then $\lim_{\eta\to 0}J_\eta(\mu, \nu; f) = \STP_p^p(\mu,\nu; f)$. On compact subsets of $\mathbb R^d$ this is Theorem~3.4(1) of \citet{liu2025minstp}.
+\end{lemma}
+
+\begin{proposition}[Joint continuity of $J_\eta$]\label{joint-cont}
+    Assume the hypothesis of Lemma~\ref{injectivity} and fix $\eta>0$. Let $\mu_n,\mu,\nu_n,\nu\in\Pat$. If $W_p(\mu_n, \mu) \to 0$, $W_p(\nu_n, \nu)\to 0$, and $\|f_n - f\|_\infty \to 0$ with $f_n, f\in \F$, then $J_\eta(\mu_n, \nu_n; f_n)\to J_\eta(\mu, \nu; f)$.
+\end{proposition}
+
+\begin{theorem}[Characterization]\label{characterization}
+    Under Assumptions~\ref{slicer-family} and~\ref{perturbation-regularity}, the family $\{W_\xi\}$ is admissible if and only if
+    \begin{equation}\label{atomless-increments}
+       \mathbb P(W_\xi(x) - W_\xi(x')=a)=0\qquad \textrm{for every}\ x\ne x' \in \M \ \textrm{and every}\ a\in\mathbb R .
+    \end{equation}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+    ($\Leftarrow$) Condition \eqref{atomless-increments} gives (i) by Lemma~\ref{injectivity}, (ii) by Lemma~\ref{limit-STP}, and (iii) by Proposition~\ref{joint-cont}.
+    ($\Rightarrow$) We prove the contrapositive. If \eqref{atomless-increments} fails at some $x \ne x'$ and $a_0$, take $\mu = \nu = \frac12 (\delta_x + \delta_{x'})$ and, for small enough $\eta_0>0$, a bump function $f\in\F$ with $f(x)-f(x') = -\eta_0 a_0$. Then $g_{\eta_0, \xi}(x) - g_{\eta_0, \xi}(x') = 0$ with positive probability, so condition (i) fails. The full proof is in Appendix~\ref{app-proofs}.
+\end{proof}
+
+The proof of ($\Rightarrow$) uses only condition~(i), so \eqref{atomless-increments} is equivalent to (i), and (i) implies (ii) and (iii). For a fixed pair $\mu,\nu\in\Pat$, condition~(i) holds if and only if the increments are atomless on all pairs in the countable set $\At(\mu)\cup\At(\nu)$, by a union bound over these pairs for sufficiency and the bump construction for necessity.
+
+Condition \eqref{atomless-increments} holds for any noise law whose pairwise increments have an atomless distribution. At a fixed $\eta>0$, the behavior of $J_\eta$ depends on the spread of the increment law, which controls smoothness in $f$, and on the decay of its tails, which controls the bias from smoothing.
+
+\begin{definition}[Regular perturbation]\label{regular-perturbation}
+    Let $c_-,c_+ > 0$. The family $\{W_\xi\}$ is \emph{$(c_-,c_+)$-regular} if for every $x\ne x'\in\M$,
+    \begin{align}
+        \sup_{a\in\mathbb R} \mathbb P\big(|W_\xi(x)-W_\xi(x') - a| \le \delta\big)
+        &\ \le\ \frac{\delta}{c_-\,d(x,x')}
+        &&\text{for all } \delta>0, \label{anti-conc}\\[2pt]
+        \mathbb P\big(|W_\xi(x)-W_\xi(x')| \ge s\big)
+        &\ \le\ \exp\!\left(\!-\frac{s}{c_+\,d(x,x')}\right)
+        &&\text{for all } s>0. \label{tail}
+    \end{align}
+\end{definition}
+
+Letting $\delta\downarrow0$ in \eqref{anti-conc} gives \eqref{atomless-increments}, so $(c_-,c_+)$-regularity implies admissibility. Inequality \eqref{anti-conc} bounds the spread of $W_\xi(x)-W_\xi(x')$ from below and \eqref{tail} bounds it from above.
+
+Suppose $\mu=\frac1n\sum_{i=1}^n\delta_{x_i}$ and $\nu=\frac1n\sum_{j=1}^n\delta_{y_j}$ with distinct atoms, and set
+\[
+  \mathcal D \coloneqq \big\{\{z,z'\} : z\ne z',\quad z,z'\in\supp(\mu) \ \textrm{or}\ z,z'\in\supp(\nu)\big\},
+  \qquad
+  d_{\min} \coloneqq \min_{\{z,z'\}\in\mathcal D} d(z,z') .
+\]
+For such measures, the lifted plan couples the $k$-th smallest value of $g$ on $\supp\mu$ to the $k$-th smallest value of $g$ on $\supp\nu$, so it depends on $g$ only through the signs of $g(z)-g(z')$ for $\{z,z'\}\in\mathcal D$.
+
+\begin{theorem}[Quantitative consistency]\label{quant-consistency}
+Let $\{W_\xi\}$ satisfy \eqref{atomless-increments} and \eqref{tail} with constant $c_+$, let $\mu,\nu$ be as
+above, and let $f\in\F$ be injective on $\supp\mu\cup\supp\nu$ with separation
+$\delta_f \coloneqq \min_{\{z,z'\}\in\mathcal D}|f(z)-f(z')| > 0$. Then for
+every $\eta>0$,
+\begin{multline*}
+  \big|J_\eta(\mu,\nu;f) - \STP_p^p(\mu,\nu;f)\big|
+  \\
+  \le\ \min\Big\{\diam(\M)^p,\ \ 2\,\diam(\M)^p\, (n-1)\,
+    \exp\!\Big(\!-\frac{\delta_f}{\eta\, c_+\,\diam(\M)}\Big)\Big\}.
+\end{multline*}
+\end{theorem}
+
+\begin{theorem}[Lipschitz dependence on the slicer]\label{quant-lipschitz}
+Let $\{W_\xi\}$ satisfy \eqref{anti-conc} with constant $c_-$ and let
+$\mu,\nu$ be as above. Then for every $\eta>0$ and all $f,f'\in\F$,
+\[
+  \big|J_\eta(\mu,\nu;f) - J_\eta(\mu,\nu;f')\big|
+  \ \le\ \min\Big\{\diam(\M)^p,\ \ \frac{2\,\diam(\M)^p\, (n-1)}{\eta\, c_-\, d_{\min}}\,
+    \|f-f'\|_\infty\Big\}.
+\]
+\end{theorem}
+
+Theorem~\ref{quant-lipschitz} gives an explicit modulus, at fixed $\eta$ and fixed support, for the continuity in $f$ of Proposition~\ref{joint-cont}. The factor $d_{\min}$ in the denominator shows that as two atoms of the same measure approach each other, the induced plan becomes arbitrarily sensitive to $f$.
+
+The tail constant $c_+$ determines the consistency rate and the density constant $c_-$ determines the smoothness. Remark~\ref{noise-tradeoff} compares Laplace noise with Gaussian and Cauchy noise.
+
+\paragraph{Feature maps.} Composing a linear perturbation with a feature map gives perturbations adapted to a manifold.
+
+\begin{assumption}\label{feature-map}
+    Let $W_{\xi}(x) = \langle \xi, \Phi(x)\rangle$ for a Lipschitz map $\Phi: \M\to\mathbb R^K$ and $\xi \sim \Lap_K(0,\Sigma)$, the symmetric multivariate Laplace distribution \citep{kotz2001laplace} with nondegenerate $\Sigma \in \mathbb R^{K\times K}$.
+\end{assumption}
+
+\begin{assumption}[Bi-Lipschitz feature map]\label{bilipschitz-feature-map}
+In addition to Assumption~\ref{feature-map}, $\Phi$ is bi-Lipschitz, i.e., there exist
+$0 < c_\Phi \le L_\Phi < \infty$ with
+$c_\Phi\, d(x,x') \le \|\Phi(x)-\Phi(x')\|_2 \le L_\Phi\, d(x,x')$
+for all $x,x'\in\M$.
+\end{assumption}
+
+\begin{corollary}[Feature maps]\label{feature-map-two-tier}
+Under Assumptions~\ref{slicer-family} and~\ref{feature-map}, Assumption~\ref{perturbation-regularity}
+holds and $\{W_\xi\}$ is admissible if and only if $\Phi$ is injective. By the Whitney embedding theorem \citep[Thm.~6.15]{lee2013smooth},
+every closed $m$-manifold admits a smooth embedding
+$\Phi:\M\hookrightarrow\mathbb R^{2m+1}$, and hence an admissible family. If in
+addition Assumption~\ref{bilipschitz-feature-map} holds, then $\{W_\xi\}$ is
+$(c_-,c_+)$-regular with
+\[
+  c_- = \sqrt{\tfrac12\lambda_{\min}(\Sigma)}\; c_\Phi,
+  \qquad
+  c_+ = \sqrt{\tfrac12\lambda_{\max}(\Sigma)}\; L_\Phi .
+\]
+\end{corollary}
+
+\subsection{Intrinsic feature maps from the Laplace--Beltrami spectrum}
+\label{spectral}
+
+The existence statement of Corollary~\ref{feature-map-two-tier} uses an embedding of $\M$ into Euclidean space. The following construction is intrinsic. Let $0=\lambda_0<\lambda_1\le\lambda_2\le\cdots$ be the eigenvalues of
+the Laplace--Beltrami operator $\Delta_\M$ with orthonormal eigenfunctions
+$\varphi_i\in L^2(\M,\mathrm{vol})$, and for $t>0$ and $K\in\mathbb N$ define the
+truncated heat-kernel embedding
+\begin{equation}\label{heat-embedding}
+  \Phi_{K,t}(x) \coloneqq
+  c_{m,t}\,\big(e^{-\lambda_1 t/2}\varphi_1(x),\ \dots,\ e^{-\lambda_K t/2}\varphi_K(x)\big)
+  \ \in\ \mathbb R^K,
+\end{equation}
+where $m=\dim\M$ and $c_{m,t} = \sqrt2\,(4\pi)^{m/4}\,t^{(m+2)/4}$ is the
+normalization of \citet{berard1994embedding}, under which the pullback metric
+converges to $g$ as $t\to0$. Proposition~\ref{curvature-constants} uses this normalization. Under any other scaling of $\Phi$, $c_\Phi$ and $L_\Phi$ change by the same factor, so only the ratio $L_\Phi/c_\Phi$ is comparable with Proposition~\ref{curvature-constants}.
+
+\begin{proposition}[Spectral admissibility]\label{spectral-admissibility}
+Let $\M$ be closed and connected, let $\Phi=\Phi_{K,t}$ as in \eqref{heat-embedding}, and let
+$\xi\sim\Lap_K(0,\Sigma)$ with $\Sigma$ nondegenerate as in
+Assumption~\ref{feature-map}. For every $t>0$ there exists $K_0=K_0(\M,t)$ such that
+for all $K\ge K_0$ the map $\Phi_{K,t}$ is injective and bi-Lipschitz.
+Consequently $\{W_\xi\}=\{\langle\xi,\Phi_{K,t}(\cdot)\rangle\}$ is admissible and
+$(c_-,c_+)$-regular by Corollary~\ref{feature-map-two-tier}. Lemma~\ref{tail-truncation} gives an explicit
+$K_0(\M,t)$, and \citet{bates2014embedding} gives another sufficient $K$. \citet{portegies2016embeddings} gives a heat
+scale $t$ and a dimension $K$, both bounded in terms of $\dim\M$, a lower Ricci bound, a
+lower bound on the injectivity radius, and an upper bound on
+$\mathrm{vol}(\M)$, for which $\Phi_{K,t}$ is an embedding arbitrarily close to an
+isometry. The proof is in Appendix~\ref{app-spectral-proofs}.
+\end{proposition}
+
+\begin{proposition}\label{curvature-constants}
+With the normalization of \citet{berard1994embedding}, the pullback of the
+Euclidean metric under the full heat embedding satisfies, as $t\to0$,
+\[
+  \Phi_t^{*}\,g_{\mathrm{eucl}}
+  \;=\; g \;+\; \frac{t}{3}\Big(\tfrac12\Scal\cdot g - \Ric\Big) \;+\; O(t^2),
+\]
+uniformly on $\M$. Consequently the full embedding satisfies
+$L_{\Phi_t} = 1 + O\!\big(t\,\|\Ric\|_\infty\big)$, and the same expansion
+controls its lower constant at scales $d(x,x')\le r_0(\M,t)$, where $r_0$ is any
+radius below the reach of $\Phi_t(\M)$. The constants of
+Assumption~\ref{bilipschitz-feature-map} are those of the truncation
+$\Phi_{K,t}$, and by Lemma~\ref{tail-truncation}
+\[
+  L_{\Phi_{K,t}} \;\le\; L_{\Phi_t},
+  \qquad
+  c_{\Phi_{K,t}} \;\ge\; \sqrt{c_{\Phi_t}^2 - \varepsilon_K(t)^2}
+  \quad\text{whenever }\varepsilon_K(t)<c_{\Phi_t},
+\]
+where $\varepsilon_K(t)\coloneqq\Lip(\Phi_t-\Phi_{K,t})\to0$ as $K\to\infty$ for each fixed $t>0$. The upper bound holds because removing coordinates does not increase Euclidean
+distance. Proofs are in Appendix~\ref{app-spectral-proofs}.
+\end{proposition}
+
+Assumption~\ref{bilipschitz-feature-map} compares chordal with geodesic distance, and the two differ at scales comparable to $\diam(\M)$, so $L_\Phi/c_\Phi$ stays bounded away from $1$ for any $t$ (Appendix~\ref{app-spectral-proofs}).
+
+\begin{proposition}[Isometry equivariance on any closed manifold]\label{general-equivariance}
+Let $\M$ be closed and connected, let $\Lambda\subset\{\lambda_i\}$ be a finite set of
+eigenvalues, and let $\Phi$ collect a full orthonormal basis of each eigenspace
+$E_\lambda$, $\lambda\in\Lambda$, scaled as in
+\eqref{heat-embedding}. Assume $\Lambda$ is large enough that $\Phi$ separates
+points, so that $\{W_\xi\}$ is admissible and the lift is unique. Let $\Sigma=\bigoplus_{\lambda\in\Lambda}s_\lambda
+I_{E_\lambda}$ with $s_\lambda>0$. Then
+for every $\psi\in\Isom(\M)$, every $\mu,\nu\in\Pat$, every $f\in\F$ and every $\eta>0$,
+\[
+  J_\eta(\psi_\sharp\mu,\!\psi_\sharp\nu; f) = J_\eta(\mu,\!\nu; f\circ\psi),
+  \ \
+  \arg\min_\F J_\eta(\psi_\sharp\mu,\!\psi_\sharp\nu;\cdot)
+   = \{f^\star\circ\psi^{-1} : f^\star\in\arg\min_\F J_\eta(\mu,\!\nu;\cdot)\}.
+\]
+\end{proposition}
+
+\begin{corollary}[The sphere]\label{equivariance}
+    On $\M = \SdOne$ with geodesic cost, let $\Phi$ be the inclusion $\SdOne \hookrightarrow \mathbb R^d$ and $\Sigma = 2I_d$. Then both identities of Proposition~\ref{general-equivariance} hold for every isometry $\psi\in O(d)$, all $\mu,\nu\in\Pat$, every $f\in\F$ and every $\eta>0$.
+\end{corollary}
+
+\begin{remark}\label{sphere-special-case}
+Proposition~\ref{general-equivariance} also applies to flat tori, $\mathrm{SO}(3)$, Grassmannians and Riemannian products when $\Phi$ separates points, which fails on a rectangular flat torus with $\Lambda=\{\lambda_1\}$.
+\end{remark}
+
+\begin{remark}[Estimability]\label{estimability}
+The map $\Phi_{K,t}$ is computable from samples, since eigenvectors of a suitably normalized graph Laplacian on the sample
+converge to the eigenfunctions of $\Delta_\M$
+\citep{belkin2007convergence, calder2022improved}. The construction therefore
+applies when $\M$ is known only through data, as for
+single-cell embeddings \citep{klimovskaia2020poincare}. Appendix~\ref{app-bumpy} discusses whether the estimated map is injective.
+\end{remark}
+
+\paragraph{Transferability.} Condition (iii) of Definition~\ref{admissibility} and compactness of $\F$ give the hypotheses of Berge's maximum theorem, which is the basis of the transferability argument of \citet{liu2025minstp}.
+\begin{theorem}[Transferability, adapted from \citet{liu2025minstp}, Thm.~3.4]\label{transferability}
+    Let $\{W_\xi\}$ be admissible, let $\eta > 0$, and fix $\mu_2,\nu_2\in\Pat$ and $\varepsilon>0$. Then there exists $\tau=\tau(\mu_2,\nu_2,\varepsilon,\eta)>0$ such that for every $\mu_1,\nu_1\in\Pat$ with $W_p(\mu_1,\mu_2)+W_p(\nu_1,\nu_2)<\tau$ and every $f_1^\star\in\arg\min_{f\in\F}J_\eta(\mu_1,\nu_1;f)$, there exists $f_2^\star\in\arg\min_{f\in\F}J_\eta(\mu_2,\nu_2;f)$ with $\|f_2^\star-f_1^\star\|_\infty<\varepsilon$. In particular, the minima are attained. The same argument shows that the value $v(\mu,\nu)\coloneqq\min_{f\in\F}J_\eta(\mu,\nu;f)$ is continuous, so for every $\varepsilon'>0$, $J_\eta(\mu_1,\nu_1;f_2^\star)\le v(\mu_1,\nu_1)+\varepsilon'$ for $(\mu_1,\nu_1)$ close enough to $(\mu_2,\nu_2)$.
+\end{theorem}
+
+Hence a slicer transferred from one task to a nearby task is near-optimal for the new task, and Section~\ref{sec:transfer} measures this near-optimality.
+
+\section{Experiments}
+\label{sec:experiments}
+
+We test transferability on a gradual drift sequence on two closed surfaces with $p=2$. On $\mathbb S^2$, with cost $d(x,y)=\arccos\langle x,y\rangle$, the source $\mu_0$ is a mixture of six von Mises--Fisher components on a fixed latitude and the target $\nu_0$ is a spherical spiral. Task $t\in\{0,\dots,6\}$ rotates both supports by $t\cdot10^\circ$ about a fixed axis and anneals the concentrations, so the drift $W_2(\mu_0,\mu_t)+W_2(\nu_0,\nu_t)$ increases with $t$. We draw $n=256$ samples per measure per task.
+
+Rotations are isometries of $\mathbb S^2$, so by Corollary~\ref{equivariance} the optimal slicer for the rotated task is $f^\star\circ\psi^{-1}$, and the sphere tests transferability only up to this symmetry. We therefore repeat the experiment on the bumpy sphere $\Mh\coloneqq\{(1+h(u))\,u : u\in\mathbb S^2\}$, where $h$ is a random spherical-harmonic field of degrees $2$ to $8$ scaled so that $\max|h|=0.3$ (Table~\ref{tab:hyper-bumpy}). We sample $h$ once per seed and fix it across tasks. A rotation is not an isometry of $\Mh$, so Corollary~\ref{equivariance} does not apply to $\Mh$. We use $\Mh$ only through samples. A $k$-nearest-neighbor graph on $N=2\times10^4$ points of $\Mh$ gives the shortest-path cost $d_g$, and the Coifman--Lafon normalized graph Laplacian gives the feature map $\Phi_{K,t}$ of \eqref{heat-embedding} with $K=8$ (Remark~\ref{estimability}). Appendix~\ref{app-bumpy} calibrates $d_g$ at $h\equiv0$ and reports the eigenvalue splitting on $\Mh$.
+
+Following \citet{liu2025minstp}, we minimize the cost of the induced sliced plan with LapSum differentiable sorting at bandwidth $\alpha$ \citep{struski2025lapsum}, with $f$ a small multilayer perceptron. For fixed $\xi$, the lifted cost depends on $f$ only through the orderings of $g_{\eta,\xi}$ on the supports. A Monte Carlo estimate of $J_\eta$ is piecewise constant in $f$ and gives no usable gradient, and LapSum is used as an alternative for differentiable training. As in \citet{liu2025minstp} and \citet{chapel2025differentiable}, this slicer class differs from the class $\F$ of Assumption~\ref{slicer-family}. We compute exact OT, which is a lower bound on the sliced cost by \eqref{inequality}, with POT \citep{flamary2021pot} on the geodesic cost matrix. On $\Mh$ the slicer input is $\Phi(x)\in\mathbb R^K$ and the cost is $d_g$. Appendix~\ref{app-details} gives the algorithms and hyperparameters.
+
+\label{sec:scope}
+All experiments use $\eta=0.1$ and report $J_\eta$, which is the setting of Theorem~\ref{transferability}. At $\eta>0$ the induced coupling is the barycenter $\bar\gamma=\mathbb E_\xi[\gamma_{\eta,\xi}]$ of Definition~\ref{perturbed-slicer-objective}, which is not a permutation. At $\eta=0.1$ each source atom spreads its mass over about $115$ of the $256$ targets, and its largest single destination receives about $1/20$ of its mass. The deterministic matching is the limit as $\eta\downarrow0$ (Lemma~\ref{limit-STP}).
+
+We normalize the slicer as $f=\tilde f/\mathrm{range}(\tilde f)$, with $\mathrm{range}(\tilde f)$ excluded from the gradient, so $\mathrm{range}(f)=1$ and $\eta=0.1$ is a tenth of the range of $f$. On ten seeds of the $\Mh$ sequence, the measured Lipschitz constant of $f$ ranges from $1.05$ to $1.97$ with median $1.57$, on a surface of diameter about $\pi$. This is a maximum over sampled support pairs, and hence a lower bound on $\Lip(f)$. We set $\alpha=1/\kappa$ with $\kappa=200$, chosen on three pilot seeds disjoint from all reported runs. At this normalization the bounds of Theorems~\ref{quant-consistency} and~\ref{quant-lipschitz} are not informative (Appendix~\ref{app-procedure}).
+
+We evaluate $J_\eta$ by Monte Carlo over $\xi$, with one $\xi$ per sample applied to both measures.
+
+\subsection{Transferability under gradual drift}
+\label{sec:transfer}
+
+For each $t\ge1$ we compare four slicers on task $t$, all scored in $J_\eta$ relative to exact OT. These are a random slicer from the class, the transferred slicer $f^\star_{t-1}$ evaluated before any optimization on task $t$, the warm slicer $f^\star_t$ obtained by optimizing $f^\star_{t-1}$ on task $t$, and the cold slicer trained from a random initialization on task $t$ for the same number of iterations. Since the warm slicer is initialized from $f^\star_{t-1}$, its cost depends on the whole chain of tasks, so we use the cold slicer as the converged reference. We also report two training-free baselines, the best of $1024$ random directions in feature space and the best of $1024$ untrained slicers from the same class, both recomputed at every task and scored in $J_\eta$ (selection in Appendix~\ref{app-details}). We use ten seeds per surface and report one sample standard deviation. Figure~\ref{fig:transfer-both} and Table~\ref{tab:costs} give the results.
+
+On both surfaces the transferred slicer has lower cost than the random slicer in all $60$ seed--task cells, with mean difference $0.56$ on $\mathbb S^2$ and $0.57$ on $\Mh$ in units of exact OT. Since $f^\star_t$ is initialized from $f^\star_{t-1}$, cells within a seed are dependent, so we test at the seed level. On $\mathbb S^2$ the ten seeds are independent task realizations on the same sphere, and a one-sample $t$-test on the per-seed mean difference gives $p=2.7\times10^{-7}$ ($n=10$). On $\Mh$ the ten seeds are two measure realizations on each of five random height fields, so we test the five surface means, which gives $p=5.2\times10^{-4}$ (one-sample $t$-test, $n=5$).
+
+The warm, cold, and random costs all increase along the sequence, so we compare the warm and cold slicers by their difference. On $\mathbb S^2$ the warm slicer has higher cost in $49$ of $60$ cells ($p=7.0\times10^{-4}$, one-sample $t$-test over ten seeds). On $\Mh$ the mean difference is $0.079$ with $p=0.065$ (one-sample $t$-test over five surfaces), which is not significant. On $\mathbb S^2$, warm-starting therefore does not lower the converged cost.
+
+The best of $1024$ random directions has cost $2.31$ to $2.47$ on $\Mh$ and $2.30$ to $2.43$ on $\mathbb S^2$. The transferred slicer has lower cost than this baseline in all $60$ cells on $\Mh$ and in $58$ of $60$ cells on $\mathbb S^2$, and the cold slicer has lower cost in all $70$ cells on both surfaces. Its cost is $2.33$ to $2.47$ on $\Mh$ and $2.35$ to $2.47$ on $\mathbb S^2$, and the transferred slicer has lower cost in all $60$ cells on both surfaces. Hence the $1500$ optimization steps lower the cost below the best of $1024$ random members of the slicer class.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/fig_eta_transfer_sphere.png}
+        \caption{Sphere $\mathbb S^2$.}
+        \label{fig:transfer}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/fig_eta_transfer_bumpy.png}
+        \caption{Bumpy sphere $\Mh$.}
+        \label{fig:transfer-bumpy}
+    \end{subfigure}
+    \caption[Transfer under gradual drift at $\eta=0.1$, both surfaces]{$J_\eta$ at $\eta=0.1$ relative to exact OT on tasks $t=1,\dots,6$, mean and one sample standard deviation over ten seeds. The dashed line is the best of $1024$ random directions and the dotted line is the best of $1024$ untrained slicers.}
+    \label{fig:transfer-both}
+\end{figure}
+
+\subsection{Feature-map constants}
+\label{sec:constants}
+
+Corollary~\ref{feature-map-two-tier} expresses $(c_-,c_+)$ in terms of the bi-Lipschitz constants of $\Phi$, and by Proposition~\ref{curvature-constants} the heat scale $t$ changes these constants without changing admissibility. We rescale $\Phi$ to mean $\|\Phi\|=1$. Under this normalization only the ratio $L_\Phi/c_\Phi$ is comparable with Proposition~\ref{curvature-constants}.
+
+Over $2\times10^4$ random pairs, the sample minimum and maximum of $\|\Phi(x)-\Phi(x')\|_2/d_g(x,x')$ are $c_\Phi=0.522$ and $L_\Phi=1.426$, so $L_\Phi/c_\Phi=2.73$, and the ratio of the $99\%$ quantile to the $1\%$ quantile is $1.80$ (Figure~\ref{fig:distortion}; Appendix~\ref{app-constants} discusses the sampling). The ratio $\|\Phi(x)-\Phi(x')\|_2/d_g(x,x')$ decreases at large $d_g$, which is the chordal-versus-geodesic effect noted after Proposition~\ref{curvature-constants}, and no choice of $t$ removes it. We exclude pairs closer than twice the graph bandwidth, where $d_g$ is unreliable, and these are the scales at which Proposition~\ref{curvature-constants} controls $c_\Phi$.
+
+At each of $K=4$, $8$ and $16$, the transferred slicer has lower cost than the random slicer in all $30$ seed--task cells, and the heat scales of these settings are too large to test Proposition~\ref{curvature-constants} (Appendix~\ref{app-constants}).
+
+At $n=4096$, evaluating a transferred slicer takes $2.7$ ms, about $25\times$ faster than the fastest Sinkhorn solve at equal or lower cost, excluding the one-time training (Appendix~\ref{app-constants}).
+
+To separate the ground cost from the feature map, we compare four configurations on the same tasks (Appendix~\ref{app-constants}), and on $\Mh$ they do not differ significantly. On a rougher surface, where $d_g$ exceeds the chordal distance by up to a factor of $10.5$, training with $d_g$ lowers $J_\eta$ by $14.0\%$ relative to the chordal cost ($p=0.032$). The spectral feature map gives no significant change relative to the ambient inclusion on either surface, and it is intended for manifolds known only through samples (Remark~\ref{estimability}).
+
+\subsection{The $\varepsilon$--$\tau$ relation in $J_\eta$}
+\label{sec:epstau}
+
+Section~\ref{sec:transfer} uses a constant drift per step. Theorem~\ref{transferability} states that an $\varepsilon$-minimizer for one pair of measures is an $(\varepsilon+\delta)$-minimizer for a nearby pair, with $\delta$ controlled by the drift $\tau$. We test the dependence on $\tau$ with a pre-registered test.
+
+We train a parent slicer at $\eta=0.1$ on a task and transfer it to the same task rotated by $\theta\in\{0,10,30,60,90\}$ degrees. We compare it with a random slicer and with a cold slicer trained on the rotated task. We define $\varepsilon(\tau)\coloneqq J_\eta(\text{transferred})-J_\eta(\text{cold})$ and $\tau\coloneqq W_2(\mu_0,\mu_\theta)+W_2(\nu_0,\nu_\theta)$ in the geodesic metric. The bandwidth $\kappa$ is the value fixed in Section~\ref{sec:experiments}, and the twenty seeds are disjoint from the pilot seeds and from the seeds of Section~\ref{sec:transfer}. The primary endpoint, fixed before the run, is the within-seed Spearman correlation between $\tau$ and $\varepsilon$, tested against zero.
+
+\begin{center}\small
+\begin{tabular}{rrrrrr}
+\toprule
+$\theta$ & $\tau$ & $\varepsilon\,\pm$ s.d. & \multicolumn{3}{c}{$J_\eta$ / exact OT}\\
+\cmidrule(lr){4-6}
+ & & & transferred & cold & random \\
+\midrule
+$0^\circ$ & $0.00$ & $-0.013\,\tiny\pm0.084$ & $1.98$ & $1.99$ & $2.68$\\
+$10^\circ$ & $0.30$ & $+0.050\,\tiny\pm0.047$ & $2.01$ & $1.95$ & $2.67$\\
+$30^\circ$ & $0.82$ & $+0.164\,\tiny\pm0.116$ & $2.17$ & $1.98$ & $2.65$\\
+$60^\circ$ & $1.25$ & $+0.426\,\tiny\pm0.231$ & $2.52$ & $2.00$ & $2.68$\\
+$90^\circ$ & $1.58$ & $+0.563\,\tiny\pm0.294$ & $2.70$ & $2.01$ & $2.70$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The within-seed Spearman correlation between $\tau$ and $\varepsilon$ is $\bar\rho=+0.91\pm0.13$ and is positive in all twenty seeds. This experiment uses $\Mh$ only, and its twenty seeds are four measure realizations on each of the five height fields of Section~\ref{sec:transfer}, so we test the five surface means, which gives $p=2.0\times10^{-6}$ (one-sample $t$-test), with per-surface $\bar\rho$ between $0.88$ and $0.98$. The measure realizations are disjoint from those of Section~\ref{sec:transfer}, and the five surfaces are the same. Since $\tau$ increases with the rotation angle, $\rho=1$ whenever $\varepsilon$ increases with the angle. The test therefore shows that $\varepsilon$ increases with $\tau$. A rate would require control of the displacement of the minimizer, and Theorem~\ref{quant-lipschitz} controls $J_\eta$ in $f$ only.
+
+The transferred slicer has lower cost than the random slicer in all twenty seeds at $0^\circ$ and $10^\circ$ and in nineteen at $30^\circ$ (largest $p=1.6\times10^{-8}$, paired $t$-test), in fourteen at $60^\circ$ ($p=0.060$), and in eleven at $90^\circ$ ($p=0.98$). The difference from the random slicer is therefore significant up to $30^\circ$ and not significant at $60^\circ$ and $90^\circ$. Four of the six hypotheses of Sections~\ref{sec:transfer} and~\ref{sec:epstau} remain significant under Benjamini--Hochberg control at $q=0.05$ (Appendix~\ref{app-fdr}).
+
+\section{Conclusion}
+
+We showed that the $\minSTP$ of \citet{liu2025minstp} is well posed on discrete measures, with almost-sure injectivity, consistency, and joint continuity, if and only if the pairwise increments of the perturbation are atomless. The characterization does not use the Euclidean structure of the ambient space, so transferability extends to closed, connected Riemannian manifolds with geodesic cost, where feature-map perturbations are admissible if and only if the feature map is injective. On the sphere and on a bumpy sphere, transferred slicers have lower cost than random and training-free slicers, and their suboptimality increases with drift. On a rough surface, the geodesic ground cost lowers $J_\eta$ by $14.0\%$.
+
+\paragraph{Limitations.} The optimizer minimizes the LapSum-smoothed objective, whose minimizers may differ from those of $J_\eta$, and $J_\eta$ is used only for evaluation. The transferred slicer costs $2.04$ to $2.33$ times exact OT, and the training-free baselines cost $2.30$ to $2.47$ times exact OT. The measured $c_\Phi$ and $L_\Phi$ use a normalization under which only their ratio is comparable with Proposition~\ref{curvature-constants}, and the excluded short-range pairs are the scales at which that proposition controls $c_\Phi$. The transfer sequence optimizes along a chain of tasks, so the transferred slicer is partly confounded with cumulative optimization, and the cold slicer controls for this only in the comparison with the warm slicer. The minibatch statistical rates of \citet{liu2025minstp}, Monte Carlo error bounds, experiments with the non-Laplace perturbations of Remark~\ref{noise-tradeoff}, and a quantitative $\varepsilon$--$\tau$ relation, which would require a sharpness condition in addition to Theorem~\ref{quant-lipschitz}, remain open. Natural extensions are non-compact spaces such as hyperbolic space and applications such as single-cell embeddings \citep{klimovskaia2020poincare}. In practice slicers are neural networks, which are not elements of the Lipschitz ball $\F$.
+
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+
+\appendix
+
+\section{Proofs}
+\label{app-proofs}
+
+Throughout the appendix, Assumptions~\ref{slicer-family} and~\ref{perturbation-regularity} hold. We write $g \coloneqq g_{\eta,\xi}$ when $\eta$ and $\xi$ are fixed.
+
+\begin{remark}[Injectivity on a set of full measure]\label{injectivity-on-supports}
+    If $\dim\M\ge1$ and $\partial\M=\emptyset$, then no continuous slicer is injective on $\M$. If $g\in\CM$ were injective, then since $\M$ is compact and connected, $g$ would be a continuous bijection onto a compact interval $g(\M) = [a,b]$ with $a<b$, and hence a homeomorphism. Under these hypotheses $\M\setminus\{x\}$ is connected for every $x\in\M$, while $[a,b]\setminus\{g(x)\}$ is disconnected for every $x$ with $g(x)\in(a,b)$. Both hypotheses are needed, since on $[0,1]$, which has boundary, the identity is injective. Injectivity is therefore required only on a Borel set of full $\mu$- and $\nu$-measure, which for $\mu,\nu\in\Pat$ is $\At(\mu)\cup\At(\nu)$.
+\end{remark}
+
+\begin{remark}[Attainment of the infimum]\label{attainment}
+For finitely supported $\mu,\nu$, $\STP_p^p(\mu,\nu;f)$ depends on $f$ only through the orderings $f$ induces on $\supp\mu$ and on $\supp\nu$, so it takes finitely many values on $\F_{\mathrm{inj}}$ and the infimum is attained.
+
+Since $\F$ requires $\Lip(f)\le L$, nonemptiness of $\F_{\mathrm{inj}}$ requires a Lipschitz function that separates the atoms. Let $z_1,\dots,z_N$ enumerate $\supp\mu\cup\supp\nu$ and let $h_a(y)\coloneqq\sum_{i=1}^N a_i\, d(y,z_i)$ for $a\in\mathbb R^N$. Each $y\mapsto d(y,z_i)$ is $1$-Lipschitz, so $\Lip(h_a)\le\|a\|_1$ and $\|h_a\|_\infty\le\|a\|_1\diam(\M)$. For a pair $z\ne z'$ of atoms, $h_a(z)-h_a(z') = \langle a, v_{zz'}\rangle$ with $(v_{zz'})_i = d(z,z_i)-d(z',z_i)$, and $v_{zz'}\ne0$ because its coordinate at $z_i=z$ equals $-d(z,z')<0$. Hence $\{a:\langle a,v_{zz'}\rangle=0\}$ is a hyperplane, and the union of these hyperplanes over the finitely many pairs is Lebesgue-null. Any $a$ outside this union makes $h_a$ injective on the atoms, and $\varepsilon h_a\in\F_{\mathrm{inj}}$ for $\varepsilon\le\min\{L,B/\diam(\M)\}/\|a\|_1$.
+
+For discrete $\mu,\nu$ with infinitely many atoms we keep the infimum in Definition~\ref{stp}, since $f\mapsto\STP_p^p(\mu,\nu;f)$ is defined only on $\F_{\mathrm{inj}}$, which is not closed, and is not continuous on $\F_{\mathrm{inj}}$. Definition~\ref{perturbed-slicer-objective} resolves this. For the same reason, admissibility (iii) is stated at fixed $\eta>0$. At $\eta=0$ the objective is $\STP_p^p$, which is not continuous, so Berge's theorem does not apply.
+\end{remark}
+
+\begin{remark}\label{n-squared}
+The bounds of Theorems~\ref{quant-consistency} and~\ref{quant-lipschitz} are linear in $n$, although the union bound in their proofs runs over all $|\mathcal D| = n(n-1)$ pairs, since a reordered pair displaces at most two atoms and each atom has mass $1/n$. We expect the linear rate of Theorem~\ref{quant-lipschitz} to be sharp, by the heuristic of Remark~\ref{sharpness}. The exponential factor of Theorem~\ref{quant-consistency} makes the prefactor negligible once $\eta \ll \delta_f/(c_+\diam(\M)\log n)$.
+\end{remark}
+
+\begin{remark}[Sharpness in $n$]\label{sharpness}
+We expect the linear rate of Theorem~\ref{quant-lipschitz} to be sharp. The following construction is a heuristic. It assumes a matching per-pair lower bound on the reordering probability and that reordered pairs are typically disjoint, and $d_{\min}\asymp\rho/\sqrt n$ varies with $n$.
+
+The construction requires the atoms of $\mu$ to be close to one another, so that many pairs are nearly tied, and the matched transports to be long, so that reordering changes the cost. On $\M=\mathbb S^2$, take the $n$ atoms of $\mu$ in a cap of radius $\rho$ around the north pole with separation $d_{\min}\asymp\rho/\sqrt n$, and the $n$ atoms of $\nu$ in a cap of radius $\rho$ around the south pole in the reverse order, so that exchanging two matched pairs changes the cost by $\Theta(\diam(\M)^{p-1}\rho)$. Choose $f$ with all increments on $\supp\mu$ of size $O(\delta)$, so that every pair is within $\delta$ of a tie, and take $\|f-f'\|_\infty = \varepsilon$. For Laplace noise the increment density is bounded above and below on compact sets, so each pair reorders with probability of order $\varepsilon/(\eta\,c_-\,d_{\min})$. When $\varepsilon\ll\eta\,c_-\,d_{\min}/n$ the reordered pairs are typically disjoint, so the expected number of displaced atoms is of order $n^2\varepsilon/(\eta\,c_-\,d_{\min})$. Each displaced atom has mass $1/n$, so the expected cost difference is of order $n\varepsilon\,\diam(\M)^{p-1}\rho/(\eta\,c_-\,d_{\min})$, which matches Theorem~\ref{quant-lipschitz} up to a constant depending on $\rho/\diam(\M)$.
+\end{remark}
+
+\begin{remark}[Choice of noise family]\label{noise-tradeoff}
+Let $b$ be the scale of the increment law. For symmetric Laplace noise the
+density is bounded by $1/(2b)$ and the tail is $e^{-s/b}$, so
+\eqref{anti-conc} and \eqref{tail} hold with $c_\pm$ proportional to $b$. The bias
+in Theorem~\ref{quant-consistency} decays as $e^{-\delta_f/\eta b}$ and the
+Lipschitz constant in Theorem~\ref{quant-lipschitz} grows as $1/\eta b$. A
+Gaussian perturbation with standard deviation $\sigma$ satisfies \eqref{anti-conc} with the same $1/\eta$ scaling,
+and the union-bound argument in the proof of Theorem~\ref{quant-consistency} with the Gaussian tail in place of \eqref{tail} gives bias decay
+$e^{-\delta_f^2/2\eta^2\sigma^2}$. A Cauchy perturbation satisfies
+\eqref{anti-conc} but not \eqref{tail}, and its bias decays only as
+$O(n\eta)$, since the union bound over pairs is no longer multiplied by an exponential
+factor.
+
+We use Laplace noise for three reasons. First, it has the heaviest
+tail compatible with \eqref{tail}, so it gives the largest $c_-$ for a fixed
+$c_+$. Second, if $\xi\sim\Lap_K(0,\Sigma)$ then
+$\langle\xi,\Delta\rangle\sim\Lap_1(0,\sqrt{\tfrac12\Delta^\top\Sigma\Delta})$,
+so both constants of Definition~\ref{regular-perturbation} have
+closed forms, which give Corollary~\ref{feature-map-two-tier}. Third, it is the noise family of
+\citet{liu2025minstp}, so the manifold construction reduces to theirs on $\mathbb R^d$.
+
+An elliptical family satisfies \eqref{atomless-increments} if its radial law is atomless. A nondegenerate scale matrix is not sufficient. For example,
+$\xi = B\cdot Z$ with $B\sim\mathrm{Bernoulli}(\tfrac12)$ independent of
+$Z\sim\mathcal N(0,\Sigma)$ is elliptical with nondegenerate $\Sigma$
+\citep{cambanis1981theory}, but $\mathbb P(\langle\xi,\Delta\rangle=0)\ge\tfrac12$.
+Remark~\ref{kernel-form} gives the analogous example for general centered fields.
+\end{remark}
+
+\begin{remark}[Kernel form]\label{kernel-form}
+Assumption~\ref{feature-map} is the finite-rank case of the following statement. Let
+$W$ be a centered Gaussian field on $\M$ with covariance $k$ and RKHS
+$\mathcal H_k$. Then $W_\xi(x) - W_\xi(x')\sim\mathcal N\big(0,\|k(x,\cdot)-k(x',\cdot)\|_{\mathcal H_k}^2\big)$,
+so \eqref{atomless-increments} holds if and only if $k(x,\cdot)\ne k(x',\cdot)$ for all $x\ne x'$. The
+same holds for Gaussian scale mixtures $W=\sqrt E\,Z$ with $E>0$
+a.s.\ independent of a Gaussian field $Z$, since conditionally on $E$ the increment is
+Gaussian with a.s.\ positive variance and a mixture of atomless laws is
+atomless. Taking $E\sim\mathrm{Exp}(1)$ gives the symmetric Laplace case, and
+$k(x,x')=\Phi(x)^\top\Sigma\,\Phi(x')$ gives
+Corollary~\ref{feature-map-two-tier}. For a general centered field, positive increment
+variance does not imply atomless increments. Admissibility of such a
+family also requires Assumption~\ref{perturbation-regularity}, since a
+point-separating $k$ gives atomless increments but does not make the
+sample paths Lipschitz.
+\end{remark}
+
+\subsection{Auxiliary inequalities}
+
+\begin{lemma}\label{aux}
+Let $h, h' : \M \to \mathbb R$ be Lipschitz, $\kappa,\kappa'\in\PM$, and let $\alpha_i,\beta_i \in \mathcal P(\mathbb R)$ with monotone couplings $\sigma_i = \sigma(\alpha_i,\beta_i)$, $i = 1,2$. Then the following hold.
+\begin{enumerate}[label=(\alph*), itemsep=1pt, topsep=2pt]
+    \item $W_p(h_\sharp\kappa,\ h_\sharp\kappa') \le \Lip(h)\, W_p(\kappa,\kappa')$.
+    \item $W_p(h_\sharp\kappa,\ h'_\sharp\kappa) \le \|h - h'\|_\infty$.
+    \item $W_p^p(\sigma_1, \sigma_2) \le W_p^p(\alpha_1,\alpha_2) + W_p^p(\beta_1,\beta_2)$, with the ground metric $\|(s,t)-(s',t')\|_p^p = |s-s'|^p + |t-t'|^p$ on $\mathbb R^2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) For any $\gamma\in\Gamma(\kappa,\kappa')$, $(h,h)_\sharp\gamma\in\Gamma(h_\sharp\kappa, h_\sharp\kappa')$ and
+$\int |u-v|^p\, d(h,h)_\sharp\gamma = \int |h(x)-h(y)|^p\, d\gamma \le \Lip(h)^p \int d(x,y)^p\, d\gamma$. Taking the infimum over $\gamma$ gives (a).
+(b) The coupling $(h,h')_\sharp(x\mapsto(x,x))_\sharp\kappa \in \Gamma(h_\sharp\kappa, h'_\sharp\kappa)$ has cost $\int|h(x)-h'(x)|^p\,d\kappa \le \|h-h'\|_\infty^p$.
+(c) With quantile functions $Q$, the measure $(Q_{\alpha_1},Q_{\beta_1},Q_{\alpha_2},Q_{\beta_2})_\sharp\lambda_{[0,1]}$ couples $\sigma_1$ and $\sigma_2$, and its cost equals $\int_0^1 |Q_{\alpha_1}-Q_{\alpha_2}|^p + |Q_{\beta_1}-Q_{\beta_2}|^p\, ds = W_p^p(\alpha_1,\alpha_2) + W_p^p(\beta_1,\beta_2)$ by the quantile representation of $W_p$ on $\mathbb R$ \citep{santambrogio2015optimal}.
+\end{proof}
+
+Part (b) holds for any Borel $h,h'$ with $\|h-h'\|_\infty<\infty$. Parts (a) and (b) hold for any metric space $(\M,d)$, and part (c) concerns only measures on $\mathbb R$. These are the analogues of Lemmas~8.5 and~8.6 of \citet{liu2025minstp}.
+
+\subsection{Proof of Proposition~\ref{obstruction}}
+
+\begin{proof}
+Let $A\subseteq\M$ be Borel with $g|_A$ injective. Since $g$ is Lipschitz and $\M$ is a Riemannian $m$-manifold, the coarea formula gives
+\[
+  \int_A |\nabla g|\, \mathrm{d}\mathrm{vol} \;=\; \int_{\mathbb R} \mathcal H^{m-1}\big(A\cap g^{-1}(y)\big)\, \mathrm{d}y .
+\]
+Since $g|_A$ is injective, $A\cap g^{-1}(y)$ has at most one point for each $y$, and since $m-1\ge1$, $\mathcal H^{m-1}\big(A\cap g^{-1}(y)\big)=0$ for every $y$. Hence the right-hand side is zero and $|\nabla g| = 0$ $\mathrm{vol}$-a.e.\ on $A$. Since $|\nabla g|>0$ a.e.\ on $\M$, $\mathrm{vol}(A)=0$.
+
+Now write $\mu = \mu_{\mathrm{ac}} + \mu_{\mathrm s}$ with $0\ne\mu_{\mathrm{ac}}\ll\mathrm{vol}$. Then $\mu_{\mathrm{ac}}(A)=0$, so $\mu(A) = \mu_{\mathrm s}(A) \le \mu_{\mathrm s}(\M) = 1-\mu_{\mathrm{ac}}(\M) < 1$.
+\end{proof}
+
+Assumption~\ref{perturbation-regularity} gives the Lipschitz regularity in Proposition~\ref{obstruction}, but the condition $|\nabla g_{\eta,\xi}|>0$ a.e.\ must be checked for each family. It holds for the feature-map families of Assumption~\ref{feature-map} whenever $\Phi$ is an immersion and $\xi\ne0$, and hence for every family in Section~\ref{sec:experiments}. A family that does not satisfy this condition is not necessarily admissible. For example, $W\equiv0$ gives $\nabla g\equiv0$ when $f$ is constant, and does not satisfy \eqref{atomless-increments}.
+
+The hypothesis $|\nabla g|>0$ a.e.\ excludes slicers that are constant on open sets. For $\M=\mathbb S^{2}$, $f\equiv0$ and $W_\xi=\langle\xi,\cdot\rangle$, $\nabla g = \eta(\xi - \langle\xi,x\rangle x)$, which vanishes only at $\pm\xi/\|\xi\|$. The level sets of $g$ are the circles perpendicular to $\xi$. In coordinates aligned with $\xi$, the area measure is the product of a uniform height and a uniform angle, so a set meeting each circle at most once is null by Fubini's theorem. This is the family of Corollary~\ref{equivariance} with $d=3$.
+
+\subsection{Measurability of the lift}
+
+\begin{lemma}[Measurability]\label{measurability}
+Let $\mu,\nu\in\Pat$, $f\in\F$, $\eta>0$, and assume \eqref{atomless-increments}. Then $\xi\mapsto\gamma_{\eta,\xi}$ is Borel measurable from the full-measure event of Lemma~\ref{injectivity} into $\mathcal P(\M\times\M)$ with the weak topology. In particular $\bar\gamma_f^{(\eta)} = \mathbb E_\xi[\gamma_{\eta,\xi}]$ and $J_\eta$ of Definition~\ref{perturbed-slicer-objective} are well defined.
+\end{lemma}
+
+\begin{proof}
+Enumerate $A = \At(\mu)\cup\At(\nu) = \{z_1,z_2,\dots\}$. Each $\xi\mapsto g_{\eta,\xi}(z_i) = f(z_i)+\eta W_\xi(z_i)$ is measurable, since $(\xi,x)\mapsto W_\xi(x)$ is jointly measurable. For $\varphi\in C_b(\mathbb R)$,
+$\int\varphi\, \mathrm{d}(g_{\eta,\xi})_\sharp\mu = \sum_i \mu(\{z_i\})\,\varphi\big(g_{\eta,\xi}(z_i)\big)$
+is a pointwise limit of finite sums of measurable functions, and hence measurable. So $\xi\mapsto (g_{\eta,\xi})_\sharp\mu$ is measurable into $\mathcal P(\mathbb R)$, and likewise for $\nu$. The monotone coupling $(\alpha,\beta)\mapsto\sigma(\alpha,\beta)$ is Borel, since it is the pushforward of $\lambda_{[0,1]}$ under the quantile pair. Finally, $\gamma_{\eta,\xi}$ is concentrated on the countable set $A\times A$ with
+$\gamma_{\eta,\xi}(\{(z_i,z_j)\}) = \sigma_{g_{\eta,\xi}}\big(\{(g_{\eta,\xi}(z_i), g_{\eta,\xi}(z_j))\}\big)$,
+which is measurable in $\xi$ for each $(i,j)$. Hence $\xi\mapsto\int\varphi\,\mathrm{d}\gamma_{\eta,\xi}$ is a pointwise limit of measurable functions for every $\varphi\in C_b(\M^2)$.
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{injectivity}}
+
+\begin{proof}
+Fix $\eta>0$, $f\in\F$, $\mu,\nu\in\Pat$, and set $\rho \coloneqq \tfrac12(\mu+\nu)\in\Pat$.
+
+\emph{Injectivity on the atoms.} Let $A \coloneqq \At(\mu)\cup\At(\nu) = \At(\rho)$, a countable set with $\mu(A)=\nu(A)=1$. For each ordered pair $z\ne z'$ in $A$, \eqref{atomless-increments} gives
+\[
+\mathbb P\big(g_{\eta,\xi}(z) = g_{\eta,\xi}(z')\big) = \mathbb P\Big(W_\xi(z)-W_\xi(z') = \tfrac{f(z')-f(z)}{\eta}\Big) = 0 .
+\]
+The event that $g_{\eta,\xi}$ is not injective on $A$ is the union of these events over the countably many pairs, and hence null. So $g_{\eta,\xi}$ is injective on $A$ for $\mathbb P$-a.e.\ $\xi$. The same argument applies to any countable $\X\subset\M$.
+
+\emph{Existence of the lift.} Fix such a $\xi$ and write $g\coloneqq g_{\eta,\xi}$. Since $g|_A$ is injective and Borel and $A$ is countable, $(g|_A)^{-1}$ is well defined on $g(A)$ and Borel. Let $\gamma \coloneqq \big((g|_A)^{-1},(g|_A)^{-1}\big)_\sharp\sigma$ for $\sigma\in\Gamma(g_\sharp\mu, g_\sharp\nu)$. Since $g_\sharp\mu$ and $g_\sharp\nu$ are concentrated on $g(A)$, $\sigma(g(A)\times g(A))=1$, so $\gamma$ is well defined. Its first marginal is $((g|_A)^{-1})_\sharp g_\sharp\mu = \mu$ and likewise its second marginal is $\nu$, so $\gamma\in\Gamma(\mu,\nu)$, and $(g,g)_\sharp\gamma = \sigma$ by construction.
+
+\emph{Uniqueness of the lift.} With $A$ as above, let $\tilde\gamma,\hat\gamma\in\Gamma(\mu,\nu)$ both push forward to $\sigma$ under $(g,g)$. Both give full mass to $A\times A$. The restriction $(g,g)|_{A\times A}$ is an injective Borel map between standard Borel spaces, and hence a Borel isomorphism onto its image by the Lusin--Souslin theorem \citep{kechris1995classical}. For Borel $E\subseteq A\times A$, injectivity gives $\big((g,g)|_{A\times A}\big)^{-1}\big((g,g)(E)\big) = E$, so
+$\tilde\gamma(E) = \tilde\gamma\big((g,g)^{-1}((g,g)(E))\big) = \sigma\big((g,g)(E)\big) = \hat\gamma(E)$,
+where the first equality uses $\tilde\gamma(A\times A)=1$. Thus $\tilde\gamma=\hat\gamma$ on $A\times A$, and hence everywhere.
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{limit-STP}}
+
+\begin{proof}
+Fix $\mu,\nu\in\Pat$ and $f\in\F$ injective on $A \coloneqq \At(\mu)\cup\At(\nu)$, which is countable and satisfies $\mu(A)=\nu(A)=1$. Then the lift $\gamma_f$ of $\sigma_f$ exists and is unique, by the uniqueness argument above with this $A$. A discrete measure with dense atoms has full support, and by Remark~\ref{injectivity-on-supports} no continuous slicer is injective on $\M$, so the hypothesis is stated on $A$. Fix $\xi$ in the full-measure set on which $\Lambda(\xi)<\infty$ and $g_{\eta,\xi}$ is injective on $A$ for every rational $\eta>0$, which is a countable intersection of full-measure events. Injectivity for all $\eta$ in a sequence $\eta_k\downarrow 0$ suffices below.
+
+Write $\alpha_\eta \coloneqq (g_{\eta,\xi})_\sharp\mu$, $\beta_\eta \coloneqq (g_{\eta,\xi})_\sharp\nu$, $\alpha \coloneqq f_\sharp\mu$, $\beta \coloneqq f_\sharp\nu$, with monotone couplings $\sigma_\eta \coloneqq \sigma(\alpha_\eta,\beta_\eta)$ and $\sigma_f \coloneqq \sigma(\alpha,\beta)$, and lifts $\gamma_\eta \coloneqq \gamma_{\eta,\xi}$.
+
+\emph{Step 1 (one-dimensional convergence).} Since $\|g_{\eta,\xi}-f\|_\infty \le \eta\|W_\xi\|_\infty \to 0$ as $\eta\to0$, Lemma~\ref{aux}(b) gives $W_p(\alpha_\eta,\alpha)\le \eta\|W_\xi\|_\infty \to 0$, and likewise for $\beta_\eta$. By Lemma~\ref{aux}(c), $W_p(\sigma_\eta,\sigma_f)\to 0$, hence $\sigma_\eta \rightharpoonup \sigma_f$.
+
+\emph{Step 2 (identification of the limit).} Since $\mathcal P(\M\times\M)$ is weakly compact, every sequence $\eta_k\downarrow0$ has a subsequence with $\gamma_{\eta_k} \rightharpoonup \gamma^\star$. Each $\gamma_{\eta_k}$ has marginals $\mu$ and $\nu$, so $\gamma^\star\in\Gamma(\mu,\nu)$. For $\varphi\in C_b(\mathbb R^2)$,
+\[
+\int \varphi\, d\sigma_{\eta_k} = \int \varphi\big(g_{\eta_k,\xi}(x), g_{\eta_k,\xi}(y)\big)\, d\gamma_{\eta_k}(x,y) \longrightarrow \int \varphi\big(f(x),f(y)\big)\, d\gamma^\star(x,y),
+\]
+where the convergence uses $\|g_{\eta_k,\xi}-f\|_\infty\to0$, uniform continuity of $\varphi$ on the compact range of the slicers, and $\gamma_{\eta_k}\rightharpoonup\gamma^\star$. The left side converges to $\int\varphi\,d\sigma_f$ by Step~1, so $(f,f)_\sharp\gamma^\star = \sigma_f$, and uniqueness of the lift for $f$ gives $\gamma^\star = \gamma_f$. Since every sequence $\eta_k\downarrow0$ has a subsequence along which the lifts converge to $\gamma_f$, $\gamma_\eta \rightharpoonup \gamma_f$ as $\eta\to0$.
+
+\emph{Step 3 (costs).} Since $d^p\in C_b(\M^2)$, $\int d^p\,d\gamma_\eta \to \int d^p\,d\gamma_f = \STP_p^p(\mu,\nu;f)$ for each such $\xi$. Since $0\le\int d^p\,d\gamma_\eta \le \diam(\M)^p$, bounded convergence over $\xi$ gives $J_\eta(\mu,\nu;f)\to\STP_p^p(\mu,\nu;f)$.
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{joint-cont}}
+
+\begin{proof}
+Fix $\eta>0$ and suppose $W_p(\mu_n,\mu)\to0$, $W_p(\nu_n,\nu)\to0$, $\|f_n-f\|_\infty\to0$. Write $g_n \coloneqq f_n + \eta W_\xi$ and $g \coloneqq f + \eta W_\xi$. Then $g_n - g = f_n - f$, so $\|g_n-g\|_\infty = \|f_n-f\|_\infty$, and $\Lip(g_n) \le L + \eta\Lambda(\xi) < \infty$ a.s. By Lemma~\ref{injectivity} and a countable intersection of full-measure events, for $\mathbb P$-a.e.\ $\xi$ the slicer $g$ is injective on $\At(\mu)\cup\At(\nu)$ and each $g_n$ is injective on $\At(\mu_n)\cup\At(\nu_n)$, so all lifts below exist and are unique.
+
+Fix such a $\xi$. With $\alpha_{n} \coloneqq (g_n)_\sharp\mu_n$, $\alpha \coloneqq g_\sharp\mu$ and similarly $\beta_n,\beta$, Lemma~\ref{aux}(a) and~(b) give
+\[
+W_p(\alpha_n,\alpha) \le \big(L + \eta\Lambda(\xi)\big)\, W_p(\mu_n,\mu) + \|f_n - f\|_\infty \longrightarrow 0,
+\]
+and likewise for $\beta_n$. Lemma~\ref{aux}(c) then gives $\sigma_n \rightharpoonup \sigma$ for the monotone couplings. As in Step~2 of the previous proof, with $g_n\to g$ uniformly in place of $g_{\eta_k,\xi}\to f$, any weak limit $\bar\gamma$ of the lifts $\gamma_n$ lies in $\Gamma(\mu,\nu)$ and satisfies $(g,g)_\sharp\bar\gamma = \sigma$, so $\bar\gamma$ equals the lift $\gamma_\xi$ by uniqueness. Hence $\gamma_n\rightharpoonup\gamma_\xi$ and $\int d^p\,d\gamma_n \to \int d^p\,d\gamma_\xi$. Since the integrand is bounded by $\diam(\M)^p$, bounded convergence over $\xi$ gives $J_\eta(\mu_n,\nu_n;f_n)\to J_\eta(\mu,\nu;f)$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{characterization}}
+
+\begin{proof}
+($\Leftarrow$) Assume \eqref{atomless-increments}. Condition (i) of Definition~\ref{admissibility} is Lemma~\ref{injectivity}, condition (ii) is Lemma~\ref{limit-STP}, and condition (iii) is Proposition~\ref{joint-cont}.
+
+($\Rightarrow$) We prove the contrapositive. Suppose there exist $x\ne x'$ and $a_0\in\mathbb R$ with $\mathbb P\big(W_\xi(x)-W_\xi(x')=a_0\big)>0$. Take $\mu = \nu = \tfrac12(\delta_x + \delta_{x'})$. If $a_0 = 0$, take $f \equiv 0 \in \F$ and any $\eta_0 > 0$. Otherwise let
+\[
+f(y) = -\eta_0 a_0\,\max\Big(0,\ 1-\frac{d(x,y)}{d(x,x')}\Big),
+\qquad 0 < \eta_0 \le \frac{\min\big(L\, d(x,x'),\ B\big)}{|a_0|}.
+\]
+Since $y\mapsto d(x,y)$ is $1$-Lipschitz by the triangle inequality, $\Lip(f) \le |\eta_0 a_0|/d(x,x') \le L$, and $\|f\|_\infty = \eta_0|a_0| \le B$, so $f\in\F$. Since $f(x) = -\eta_0 a_0$ and $f(x') = 0$,
+\[
+g_{\eta_0,\xi}(x) - g_{\eta_0,\xi}(x') = \eta_0\big(W_\xi(x) - W_\xi(x') - a_0\big),
+\]
+which equals zero on the positive-probability event $\{W_\xi(x)-W_\xi(x')=a_0\}$. Every Borel set of full $\mu$-measure contains both atoms $x$ and $x'$, so on this event $g_{\eta_0,\xi}$ is not injective on any Borel set of full $\mu$-measure. Condition (i) fails at $(\eta_0, f, \mu, \nu)$, so $\{W_\xi\}$ is not admissible.
+\end{proof}
+
+\subsection{Proofs of Theorems~\ref{quant-consistency} and~\ref{quant-lipschitz}}
+
+Both proofs use the following lemma, which bounds the cost difference by the number of reordered pairs. For equal-weight discrete measures, the lifted plan depends on the slicer only through the two orderings within the supports, and each displaced atom has mass $1/n$, which makes the bound linear in $n$.
+
+\begin{lemma}[Rank displacement]\label{displacement}
+Let $\mu,\nu$ be uniform on $n$ distinct atoms each and let
+$g,\tilde g:\M\to\mathbb R$ be injective on $\supp\mu\cup\supp\nu$. Let
+\[
+  \mathcal R \coloneqq \Big\{\{z,z'\}\in\mathcal D :
+  \operatorname{sign}\big(g(z)-g(z')\big)\ne
+  \operatorname{sign}\big(\tilde g(z)-\tilde g(z')\big)\Big\}
+\]
+be the set of reordered pairs, and let $\mathcal A_\mu$ (resp.\ $\mathcal A_\nu$)
+be the set of atoms of $\mu$ (resp.\ $\nu$) in at least one pair of
+$\mathcal R$. Then
+\[
+  \Big|\int d^p\,d\gamma_g - \int d^p\,d\gamma_{\tilde g}\Big|
+  \ \le\ \frac{\diam(\M)^p}{n}\big(|\mathcal A_\mu| + |\mathcal A_\nu|\big)
+  \ \le\ \frac{2\,\diam(\M)^p}{n}\,|\mathcal R| .
+\]
+In particular the two costs are equal when $\mathcal R=\emptyset$.
+\end{lemma}
+
+\begin{proof}
+The monotone coupling of two uniform measures on $n$ points of $\mathbb R$
+matches equal ranks with mass $1/n$ each, so by uniqueness of the lift
+(Lemma~\ref{injectivity})
+\[
+  \gamma_g = \frac1n\sum_{k=1}^{n}\delta_{(\pi_g(k),\,\tau_g(k))},
+\]
+where $\pi_g(k)\in\supp\mu$ and $\tau_g(k)\in\supp\nu$ are the atoms of rank $k$
+under $g$, with $\rank_g(x) = 1+\#\{z\in\supp\mu: g(z)<g(x)\}$ for
+$x\in\supp\mu$ and analogously on $\supp\nu$. If $x\in\supp\mu$ lies in no pair
+of $\mathcal R$, then $\{z: g(z)<g(x)\} = \{z: \tilde g(z)<\tilde g(x)\}$, and
+hence $\rank_g(x) = \rank_{\tilde g}(x)$. Therefore
+$\#\{x: \rank_g(x)\ne\rank_{\tilde g}(x)\}\le|\mathcal A_\mu|$. Since $\pi_g$
+and $\pi_{\tilde g}$ are the inverse bijections of $\rank_g$ and
+$\rank_{\tilde g}$, $\pi_g(k)=\pi_{\tilde g}(k)$ if and only if the atom
+$x=\pi_g(k)$ satisfies $\rank_{\tilde g}(x) = k = \rank_g(x)$. Hence
+$\#\{k:\pi_g(k)\ne\pi_{\tilde g}(k)\} = \#\{x:\rank_g(x)\ne\rank_{\tilde g}(x)\}
+\le|\mathcal A_\mu|$, and the same holds on the $\nu$ side.
+In the difference of the two averages, the $k$-th terms cancel unless
+$\pi_g(k)\ne\pi_{\tilde g}(k)$ or $\tau_g(k)\ne\tau_{\tilde g}(k)$, and each
+remaining term is at most $\diam(\M)^p$ in absolute value, which gives the first
+inequality. The second holds because each reordered pair contains at most two
+atoms.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{quant-consistency}]
+Fix $\eta>0$ and apply Lemma~\ref{displacement} with $g=g_{\eta,\xi}=f+\eta W_\xi$ and $\tilde g = f$. For $\{z,z'\}\in\mathcal D$ the two signs can differ only if
+$\eta|W_\xi(z) - W_\xi(z')| \ge |f(z)-f(z')| \ge \delta_f$, so by \eqref{tail},
+\[
+  \mathbb P\big(\text{pair } \{z,z'\} \text{ reorders}\big)
+  \ \le\ \exp\!\Big(\!-\frac{\delta_f}{\eta\,c_+\,d(z,z')}\Big)
+  \ \le\ \exp\!\Big(\!-\frac{\delta_f}{\eta\,c_+\,\diam(\M)}\Big),
+\]
+where the last inequality uses $d(z,z')\le\diam(\M)$. Summing over the
+$|\mathcal D| = n(n-1)$ pairs gives
+\[
+  \mathbb E_\xi|\mathcal R|
+  \ =\ \sum_{\{z,z'\}\in\mathcal D} \mathbb P\big(\{z,z'\}\ \text{reorders}\big)
+  \ \le\ n(n-1)\exp\!\Big(\!-\frac{\delta_f}{\eta\,c_+\,\diam(\M)}\Big).
+\]
+Since $|\mathbb E A-\mathbb E B|\le\mathbb E|A-B|$, Lemma~\ref{displacement} gives
+\[
+  \big|J_\eta(\mu,\nu;f)-\STP_p^p(\mu,\nu;f)\big|
+  \ \le\ \mathbb E_\xi\Big|\int d^p d\gamma_{\eta,\xi} - \int d^p d\gamma_f\Big|
+  \ \le\ \frac{2\diam(\M)^p}{n}\,\mathbb E_\xi|\mathcal R| .
+\]
+The bound $\diam(\M)^p$ holds since both integrals
+lie in $[0,\diam(\M)^p]$, and the minimum of the two bounds gives the statement.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{quant-lipschitz}]
+Fix $\eta>0$ and $f,f'\in\F$, and apply Lemma~\ref{displacement} with $g = f+\eta W_\xi$ and $\tilde g = f'+\eta W_\xi$, which are injective on the support for $\mathbb P$-a.e.\ $\xi$ by Lemma~\ref{injectivity}. For $\{z,z'\}\in\mathcal D$, let $u \coloneqq f(z)-f(z')$ and $u' \coloneqq f'(z)-f'(z')$. The signs of
+$u + \eta\big(W_\xi(z) - W_\xi(z')\big)$ and $u' + \eta\big(W_\xi(z) - W_\xi(z')\big)$ differ only if
+$\eta\big(W_\xi(z) - W_\xi(z')\big)$ lies in the closed interval with endpoints $-u$ and $-u'$,
+whose length is
+$|u-u'| = |(f-f')(z) - (f-f')(z')| \le 2\|f-f'\|_\infty$. After dividing by $\eta$, this interval is
+contained in a ball of radius $\|f-f'\|_\infty/\eta$ about its midpoint, so by
+\eqref{anti-conc} with $\delta = \|f-f'\|_\infty/\eta$,
+\begin{multline*}
+  \mathbb P\big(\text{pair } \{z,z'\} \text{ reorders}\big)
+  \ \le\ \sup_{a}\mathbb P\Big(\big|W_\xi(z) - W_\xi(z') - a\big| \le \tfrac{\|f-f'\|_\infty}{\eta}\Big)\\
+  \ \le\ \frac{\|f-f'\|_\infty}{\eta\,c_-\,d(z,z')}
+  \ \le\ \frac{\|f-f'\|_\infty}{\eta\,c_-\,d_{\min}} .
+\end{multline*}
+Summing over the $n(n-1)$ pairs of $\mathcal D$ gives
+$\mathbb E_\xi|\mathcal R| \le n(n-1)\|f-f'\|_\infty/(\eta\,c_-\,d_{\min})$. As in the previous
+proof, Lemma~\ref{displacement} and $|\mathbb E A-\mathbb E B|\le\mathbb E|A-B|$ give the second term of the minimum, and the bound $\diam(\M)^p$ gives the
+first.
+\end{proof}
+
+\subsection{Proof of Corollary~\ref{feature-map-two-tier}}
+
+\begin{proof}[Proof of Corollary~\ref{feature-map-two-tier}]
+Under Assumption~\ref{feature-map}, $\Lip(W_\xi)\le\|\xi\|\Lip(\Phi)<\infty$ for
+every $\xi$, so Assumption~\ref{perturbation-regularity} holds. Write
+$\Delta\coloneqq\Phi(x)-\Phi(x')$ for $x\ne x'$. A linear functional of a
+symmetric multivariate Laplace vector is a one-dimensional symmetric Laplace
+variable \citep{kotz2001laplace}, so
+$W_\xi(x) - W_\xi(x') = \langle\xi,\Delta\rangle \sim \Lap_1(0,b)$ with
+$b = \sqrt{\tfrac12\Delta^\top\Sigma\Delta}$.
+
+\emph{Equivalence.} If $\Phi$ is injective then $\Delta\ne0$, and since $\Sigma$
+is nondegenerate, $b>0$. The law $\Lap_1(0,b)$ has a density, so
+$\mathbb P(W_\xi(x) - W_\xi(x')=a)=0$ for every $a$, which is
+\eqref{atomless-increments}, and admissibility follows from
+Theorem~\ref{characterization}. If $\Phi$ is not injective, pick $x\ne x'$ with
+$\Phi(x)=\Phi(x')$. Then $W_\xi(x) - W_\xi(x')=0$ for every $\xi$, so
+$\mathbb P(W_\xi(x) - W_\xi(x')=0)=1$ and \eqref{atomless-increments} fails at $a=0$.
+By Theorem~\ref{characterization} the family is not admissible.
+
+\emph{Constants.} The density of $\Lap_1(0,b)$ is
+bounded by $1/(2b)$, so
+$\sup_a \mathbb P(|W_\xi(x)-W_\xi(x') - a|\le\delta)\le 2\delta\cdot\frac1{2b} = \delta/b$, and its
+tail is $\mathbb P(|W_\xi(x)-W_\xi(x')|\ge s) = e^{-s/b}$. It therefore suffices that
+$c_-\,d(x,x') \le b \le c_+\,d(x,x')$. Since
+$\tfrac12\lambda_{\min}(\Sigma)\|\Delta\|^2 \le b^2 \le \tfrac12\lambda_{\max}(\Sigma)\|\Delta\|^2$,
+Assumption~\ref{bilipschitz-feature-map} gives
+$\sqrt{\tfrac12\lambda_{\min}(\Sigma)}\,c_\Phi\,d(x,x') \le b \le
+ \sqrt{\tfrac12\lambda_{\max}(\Sigma)}\,L_\Phi\,d(x,x')$.
+\end{proof}
+
+\subsection{Proof sketches for Propositions~\ref{spectral-admissibility} and~\ref{curvature-constants}}
+\label{app-spectral-proofs}
+
+\begin{lemma}[Truncation tail]\label{tail-truncation}
+Fix $t>0$ and let $R_{K,t}\coloneqq\Phi_t-\Phi_{K,t}$ consist of the coordinates of index
+$>K$, and $\varepsilon_K(t)\coloneqq\Lip(R_{K,t})$. Then $\varepsilon_K(t)\to0$ as
+$K\to\infty$. Let $c_{\Phi_t}\le L_{\Phi_t}$ be the bi-Lipschitz constants of
+the full heat embedding. For every $K$ with $\varepsilon_K(t)<c_{\Phi_t}$ and all $x,x'\in\M$,
+\[
+  \sqrt{c_{\Phi_t}^2-\varepsilon_K(t)^2}\; d(x,x')
+  \;\le\; \|\Phi_{K,t}(x)-\Phi_{K,t}(x')\|_2
+  \;\le\; L_{\Phi_t}\, d(x,x') .
+\]
+In particular $\Phi_{K,t}$ is injective and bi-Lipschitz for all such $K$, which
+gives the $K_0(\M,t)$ of Proposition~\ref{spectral-admissibility}.
+\end{lemma}
+
+\begin{proof}
+For $L^2$-normalized eigenfunctions on a closed $m$-manifold, \citet{sogge1988concerning} gives
+$\|\varphi_i\|_\infty \lesssim \lambda_i^{(m-1)/4}$, and the corresponding gradient estimate is
+$\|\nabla\varphi_i\|_\infty \lesssim \lambda_i^{1/2}\|\varphi_i\|_\infty \lesssim \lambda_i^{(m+1)/4}$.
+Since the coordinates of $R_{K,t}$ are orthogonal in $\ell^2$,
+\[
+  \varepsilon_K(t)^2 \;\le\; c_{m,t}^2 \sum_{i>K} e^{-\lambda_i t}\,\|\nabla\varphi_i\|_\infty^2
+  \;\lesssim\; c_{m,t}^2 \sum_{i>K} \lambda_i^{(m+1)/2}\, e^{-\lambda_i t},
+\]
+which is the tail of a series that converges for every $t>0$ by Weyl's law
+$\lambda_i\asymp (i/\mathrm{vol}(\M))^{2/m}$. Hence $\varepsilon_K(t)\to0$.
+Orthogonality of the two coordinate blocks also gives, for all $x,x'$,
+\[
+  \|\Phi_t(x)-\Phi_t(x')\|_2^2
+  = \|\Phi_{K,t}(x)-\Phi_{K,t}(x')\|_2^2 + \|R_{K,t}(x)-R_{K,t}(x')\|_2^2 .
+\]
+Dropping the second term gives the upper bound. For the lower bound, this
+identity with $\|\Phi_t(x)-\Phi_t(x')\|_2\ge c_{\Phi_t}d(x,x')$ and
+$\|R_{K,t}(x)-R_{K,t}(x')\|_2\le\varepsilon_K(t)\,d(x,x')$ gives
+$\|\Phi_{K,t}(x)-\Phi_{K,t}(x')\|_2^2 \ge \big(c_{\Phi_t}^2-\varepsilon_K(t)^2\big)d(x,x')^2$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{spectral-admissibility}]
+\citet{berard1994embedding} show that for every $t>0$ the full heat embedding
+$\Phi_t = c_{m,t}(e^{-\lambda_i t/2}\varphi_i)_{i\ge1}$ is a smooth embedding of
+$\M$ into $\ell^2$. A smooth embedding of a compact manifold is
+bi-Lipschitz, so $0<c_{\Phi_t}\le L_{\Phi_t}<\infty$. Lemma~\ref{tail-truncation}
+then gives a $K_0(\M,t)$, namely any $K_0$ with $\varepsilon_{K_0}(t)<c_{\Phi_t}$,
+such that $\Phi_{K,t}$ is injective and bi-Lipschitz for $K\ge K_0$. Admissibility
+then follows from Corollary~\ref{feature-map-two-tier} under Assumption~\ref{feature-map},
+and $(c_-,c_+)$-regularity follows from the same corollary under
+Assumption~\ref{bilipschitz-feature-map}. The truncation step is not in \citet{berard1994embedding},
+which treats only the full map into $\ell^2$.
+\end{proof}
+
+\begin{proof}[Proof sketch of Proposition~\ref{curvature-constants}]
+The expansion of $\Phi_t^{*}g_{\mathrm{eucl}}$ is due to
+\citet{berard1994embedding} and is uniform on $\M$. The statements in this
+proof concern the full embedding $\Phi_t$. Lemma~\ref{tail-truncation} extends them to
+$\Phi_{K,t}$ with the same upper constant and with the lower constant replaced by $\sqrt{c_{\Phi_t}^2-\varepsilon_K(t)^2}$. For the upper constant,
+let $c$ be a minimizing geodesic from $x$ to $x'$. Then
+\[
+  \|\Phi_t(x)-\Phi_t(x')\|_2 \;\le\; \mathrm{length}(\Phi_t\circ c)
+  \;=\; \int \|\dot c\|_{\Phi_t^{*}g_{\mathrm{eucl}}}
+  \;\le\; \big(1 + O(t\|\Ric\|_\infty)\big)\, d(x,x'),
+\]
+uniformly, since the expansion bounds the Rayleigh quotient of
+$\Phi_t^{*}g_{\mathrm{eucl}}$ against $g$ by $1+O(t\|\Ric\|_\infty)$. This gives
+$L_{\Phi_t} = 1+O(t\|\Ric\|_\infty)$. The lower bound on the Rayleigh quotient gives the matching lower bound on intrinsic distances, and hence on
+chordal distances for pairs with $d(x,x')\le r_0 = r_0(\M,t)$, any radius
+below the reach of $\Phi_t(\M)$, since at these scales the chord and the arc differ at
+second order. The constant $c_{\Phi_t}$ is positive by Proposition~\ref{spectral-admissibility}
+but need not tend to $1$. For $\mathbb S^1$, the chordal-to-geodesic
+distortion of any embedding is bounded below independently of curvature
+\citep{gromov1983filling}.
+\end{proof}
+
+\paragraph{Global distortion and curvature.} The lower constant $c_\Phi$ is positive by Proposition~\ref{spectral-admissibility}, but unlike $L_\Phi$ it need not approach $1$ as $t\to0$. Assumption~\ref{bilipschitz-feature-map} compares chordal with geodesic distance, and the two differ at scales comparable to $\diam(\M)$ for any curvature. For example, Gromov's distortion bound for embedded closed curves gives $L_\Phi/c_\Phi\ge\pi/2$ for every embedding of the flat circle, with equality for the round circle \citep{gromov1983filling}. The curvature expansion therefore improves $c_+$ and the small-scale behavior of $c_-$, while $c_+/c_-$ remains bounded away from $1$ because of the global shape of $\M$.
+
+By Theorem~\ref{characterization}, admissibility uses only compactness and the metric. For the intrinsic construction, the behavior of $J_\eta$ at fixed $\eta$ depends on Ricci curvature and the injectivity radius through the rates above. Sliced constructions on Cartan--Hadamard manifolds \citep{bonet2025cartan} require non-positive curvature, and sphere-specific transforms \citep{bonet2023spherical, tran2024stereographic, quellmalz2023sliced} require closed-form projections. Our qualitative results require no curvature bounds, geodesic convexity, or closed-form projections.
+
+\subsection{Proofs of Proposition~\ref{general-equivariance} and Corollary~\ref{equivariance}}
+
+\begin{proof}[Proof of Proposition~\ref{general-equivariance}]
+Since $\psi$ is an isometry, $\Delta_\M$ commutes with $f\mapsto f\circ\psi$, so
+each eigenspace $E_\lambda$ is invariant under the unitary
+$U_\psi: h\mapsto h\circ\psi$ of $L^2(\M,\mathrm{vol})$. Let $R_\psi$ be the
+matrix of $U_\psi$ restricted to $\bigoplus_{\lambda\in\Lambda}E_\lambda$ in the
+chosen orthonormal basis. Then $R_\psi$ is orthogonal and block-diagonal with respect
+to the eigenspace decomposition. Since the scaling in \eqref{heat-embedding} is
+constant on each eigenspace, $\Phi\circ\psi = R_\psi\Phi$. Hence
+\[
+  W_\xi(\psi(x)) = \langle \xi, \Phi(\psi(x))\rangle
+   = \langle \xi, R_\psi\Phi(x)\rangle = \langle R_\psi^\top\xi, \Phi(x)\rangle,
+\]
+so $g_{\eta,\xi}\circ\psi = \tilde g_{\eta,R_\psi^\top\xi}$ with
+$\tilde g_{\eta,\zeta}\coloneqq f\circ\psi + \eta\langle\zeta,\Phi(\cdot)\rangle$.
+Since $\psi$ is an isometry, $\Lip(f\circ\psi)=\Lip(f)$ and
+$\|f\circ\psi\|_\infty=\|f\|_\infty$, so $f\circ\psi\in\F$.
+
+\emph{Lift transfer.} Pushforwards satisfy
+$(g_{\eta,\xi})_\sharp(\psi_\sharp\mu) = (g_{\eta,\xi}\circ\psi)_\sharp\mu
+= (\tilde g_{\eta,R_\psi^\top\xi})_\sharp\mu$ and likewise for $\nu$, so the two
+one-dimensional problems, and hence their monotone couplings $\sigma$, are equal.
+If $\gamma$ is the lift of $\sigma$ for $(\mu,\nu)$ under
+$\tilde g_{\eta,R_\psi^\top\xi}$, then
+$(\psi,\psi)_\sharp\gamma\in\Gamma(\psi_\sharp\mu,\psi_\sharp\nu)$ and
+$(g_{\eta,\xi},g_{\eta,\xi})_\sharp(\psi,\psi)_\sharp\gamma
+= (g_{\eta,\xi}\circ\psi, g_{\eta,\xi}\circ\psi)_\sharp\gamma = \sigma$, so by
+uniqueness (Lemma~\ref{injectivity}) $(\psi,\psi)_\sharp\gamma$ is the lift for
+$(\psi_\sharp\mu,\psi_\sharp\nu)$ under $g_{\eta,\xi}$.
+
+\emph{Cost invariance.} Since $d(\psi(x),\psi(y)) = d(x,y)$,
+$\int d^p\,d(\psi,\psi)_\sharp\gamma = \int d^p\,d\gamma$.
+
+\emph{Law invariance.} Since $\Sigma$ is scalar on each eigenspace and
+$R_\psi$ is block-diagonal and orthogonal, $R_\psi^\top\Sigma R_\psi = \Sigma$.
+A symmetric multivariate Laplace law is determined by $\Sigma$ through its characteristic function
+$\varphi_\xi(t) = (1+\tfrac12 t^\top\Sigma t)^{-1}$, so
+$R_\psi^\top\xi\overset{d}{=}\xi$. Taking expectations over $\xi$ gives the
+identity, and the statement on argmin sets follows since $f\mapsto f\circ\psi$
+is a bijection of $\F$ that preserves objective values.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{transferability}}
+
+\begin{proof}
+Fix $\eta>0$ and $\varepsilon>0$. By admissibility (iii), $J_\eta$ is continuous on $\big(\PM^2,\ W_p+W_p\big)\times\big(\F,\|\cdot\|_\infty\big)$, and $\F$ is nonempty and compact (Assumption~\ref{slicer-family}). Berge's maximum theorem \citep{aliprantis2006infinite}, applied with the constant feasible correspondence $\varphi(\mu,\nu)\equiv\F$, shows that the value function $v(\mu,\nu) = \min_{f\in\F}J_\eta(\mu,\nu;f)$ is continuous and attained, and that the argmin correspondence $S(\mu,\nu) \coloneqq \arg\min_{f\in\F}J_\eta(\mu,\nu;f)$ is nonempty, compact-valued, and upper hemicontinuous.
+
+Fix $(\mu_2,\nu_2)$ and let $U_\varepsilon \coloneqq \{f\in\F : \inf_{h\in S(\mu_2,\nu_2)}\|f - h\|_\infty < \varepsilon\}$, an open neighborhood of $S(\mu_2,\nu_2)$. Upper hemicontinuity at $(\mu_2,\nu_2)$ gives $\tau>0$ such that $W_p(\mu_1,\mu_2)+W_p(\nu_1,\nu_2)<\tau$ implies $S(\mu_1,\nu_1)\subseteq U_\varepsilon$. Then every $f_1^\star\in S(\mu_1,\nu_1)$ lies within $\varepsilon$ of some $f_2^\star\in S(\mu_2,\nu_2)$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{equivariance}]
+This is the case $\M=\mathbb S^{d-1}$, $\Lambda=\{d-1\}$ of
+Proposition~\ref{general-equivariance}. The first nontrivial eigenspace of
+$\Delta_{\mathbb S^{d-1}}$ is spanned by the degree-one spherical harmonics,
+which are the ambient coordinate functions, so $\Phi$ is the inclusion up to scale,
+$K=d$, and $\Sigma=2I_d$ is scalar on that eigenspace. For $\psi\in O(d)$, the
+isometry group of $(\mathbb S^{d-1},d)$,
+\[
+g_{\eta,\xi}\circ\psi = \tilde g_{\eta,\psi^\top\xi}, \qquad \tilde g_{\eta,\zeta} \coloneqq f\circ\psi + \eta\langle\zeta,\cdot\rangle ,
+\]
+so $R_\psi = \psi$. The law $\Lap_d(0,2I_d)$ is $O(d)$-invariant, so
+$\psi^\top\xi\overset{d}{=}\xi$, and the remaining steps are those of the previous proof.
+\end{proof}
+
+\section{Experimental details}
+\label{app-details}
+
+\subsection{Procedure}
+\label{app-procedure}
+
+Algorithm~\ref{alg:pipeline} is the full experiment, including the control slicers and the training-free baselines, and Algorithm~\ref{alg:train} is the training step. The training step computes the plan twice, each time with the gradient through one measure and a hard sort of the other, and averages the two plans.
+\begin{algorithm}[h]
+\caption{Intrinsic $\minSTP$ with warm-started slicers on a sampled manifold}
+\label{alg:pipeline}
+\begin{algorithmic}[1]
+\Require cloud $X=\{x_i\}_{i=1}^N\subset\M$, neighbors $k$, feature dimension $K$, tail ratio $r$, drift sequence $(\mu_t,\nu_t)_{t=0}^{T}$, order $p$, bandwidth $\alpha$, noise level $\eta$, iterations $E$
+\Statex \textbf{Geometry and feature map}
+\State $G\gets$ symmetrized $k$-NN graph on $X$ with ambient edge lengths
+\State $\sigma\gets\operatorname{median}_i\|x_i-x_{i(k)}\|$
+\State $d_g\gets$ multi-source Dijkstra shortest paths on $G$
+\State $W_{ij}\gets\exp(-\|x_i-x_j\|^2/\sigma^2)$ on edges of $G$, $q\gets W\mathbf 1$, $\widehat W\gets\operatorname{diag}(q)^{-1}W\operatorname{diag}(q)^{-1}$
+\State $\hat d\gets\widehat W\mathbf 1$, $A\gets\operatorname{diag}(\hat d)^{-1/2}\widehat W\operatorname{diag}(\hat d)^{-1/2}$
+\State $(\vartheta_i,v_i)_{i=0}^{K}\gets$ top $K+1$ eigenpairs of $A$, $\lambda_i\gets1-\vartheta_i$, $\varphi_i\gets\operatorname{diag}(\hat d)^{-1/2}v_i$ with unit RMS
+\State $t\gets-2\log r/(\lambda_K-\lambda_1)$, $\Phi\gets c\,(e^{-\lambda_1t/2}\varphi_1,\dots,e^{-\lambda_Kt/2}\varphi_K)$
+\Statex \textbf{Drift sequence}
+\State initialize $f_\theta$ at random
+\For{$t=0,\dots,T$}
+  \State sample $n$ supports from $\mu_t,\nu_t$, snap to distinct cloud points, and set $M_{ij}\gets d_g(x_i,y_j)^p$
+  \State initialize $f_{\mathrm{rand}}$ at random
+  \State $\textsc{Random}_t\gets\Call{EvalJ}{f_{\mathrm{rand}},M,\eta}$
+  \If{$t\ge1$}
+    \State $\textsc{Transferred}_t\gets\Call{EvalJ}{f_\theta,M,\eta}$
+  \EndIf
+  \State $f_\theta\gets\Call{TrainSlicer}{f_\theta,\Phi,M,\alpha,\eta,E}$, $\textsc{Warm}_t\gets\Call{EvalJ}{f_\theta,M,\eta}$
+  \State $f_{\mathrm{cold}}\gets\Call{TrainSlicer}{f_{\mathrm{rand}},\Phi,M,\alpha,\eta,E}$, $\textsc{Cold}_t\gets\Call{EvalJ}{f_{\mathrm{cold}},M,\eta}$
+  \State $\textsc{Base}_t\gets\min$ of \Call{EvalJ}{} over $1024$ random directions and over $1024$ untrained slicers
+\EndFor
+\State \Return all costs divided by the exact OT cost of each task
+\Statex
+\Function{EvalJ}{$f,M,\eta$}
+  \State \Return $\tfrac1{N_{\mathrm{mc}}}\sum_{j=1}^{N_{\mathrm{mc}}}\langle\pi_{g_j},M\rangle$ with $g_j\coloneqq f+\eta\langle\xi_j,\Phi(\cdot)\rangle$, $\xi_j\sim\Lap_K(0,2I_K)$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[h]
+\caption{\textsc{TrainSlicer}}
+\label{alg:train}
+\begin{algorithmic}[1]
+\Require slicer $f_\theta$, features $\Phi(X),\Phi(Y)\in\mathbb R^{n\times K}$, cost $M\in\mathbb R^{n\times n}$, bandwidth $\alpha=1/\kappa$, noise level $\eta$, iterations $E$
+\For{$e=1,\dots,E$}
+  \State $\bar\theta\gets\operatorname{stopgrad}(\theta)$
+  \State sample independent permutations of the rows of $\Phi(X)$ and $\Phi(Y)$
+  \State $f_\theta(z)\gets\tilde f_\theta(\Phi(z))\,/\,\operatorname{stopgrad}\!\big(\mathrm{range}\,\tilde f_\theta(\Phi(\cdot))\big)$
+  \State $\xi\sim\Lap_K(0,2I_K)$, $g_\theta(z)\gets f_\theta(z) + \eta\,\langle\xi,\Phi(z)\rangle$
+  \State $P_X\gets\textsc{LapSumSoftPerm}(g_\theta(X),\alpha)$, $P_Y\gets\textsc{HardSort}(g_{\bar\theta}(Y))$, $\Pi_1\gets P_X^{\!\top}P_Y$
+  \State $P_X'\gets\textsc{HardSort}(g_{\bar\theta}(X))$, $P_Y'\gets\textsc{LapSumSoftPerm}(g_\theta(Y),\alpha)$, $\Pi_2\gets {P_X'}^{\!\top}P_Y'$
+  \State $\Pi\gets\tfrac12(\Pi_1+\Pi_2)$, $\mathcal L\gets\langle\Pi,M\rangle/n$
+  \State $\theta\gets\textsc{AdamW}(\theta,\nabla_\theta\mathcal L)$
+\EndFor
+\State \Return $f_\theta$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Perturbation level.} Every run uses $\eta=0.1$ and $W_\xi=\langle\xi,\Phi(\cdot)\rangle$ with
+$\xi\sim\Lap_K(0,2I_K)$. We sample $\xi$ once per iteration during training and once per
+Monte Carlo sample at evaluation, and apply the same $\xi$ to both measures, since $J_\eta$ is an expectation over lifts of a single perturbed slicer
+$g_{\eta,\xi}$. Section~\ref{sec:experiments} sets the normalization $\mathrm{range}(f)=1$ and the bandwidth $\alpha=1/\kappa$ with $\kappa=200$, and the next paragraph discusses them. The bandwidth $\alpha$ smooths the sort of the slicer values, which corresponds to independent noise
+per atom, so LapSum does not compute $\mathbb E_\xi$ for the $W_\xi$ of Assumption~\ref{feature-map}. Every figure and table reports $J_\eta$ at $\eta=0.1$.
+
+\paragraph{Normalization and bandwidth.} This normalization does not bound $\Lip(f)$. Assumption~\ref{slicer-family} requires a bound on $\Lip(f)$, since the compactness of $\F$ used in Berge's theorem (Appendix~\ref{app-proofs}) follows from the Arzel\`a--Ascoli theorem, which requires equicontinuity. The sharpness of the LapSum soft permutation depends only on $\mathrm{range}(f)/\alpha$, and at $\mathrm{range}(f)/\alpha\approx4$ the soft permutation is numerically uniform.
+
+\paragraph{The bounds of Theorems~\ref{quant-consistency} and~\ref{quant-lipschitz}.} With $\mathrm{range}(f)=1$, the bounds of Theorems~\ref{quant-consistency} and~\ref{quant-lipschitz} are not informative. The bound of Theorem~\ref{quant-consistency} is below $\diam(\M)^p$ only when $\delta_f>\eta\,c_+\,\diam(\M)\log(2(n-1))$, which at $\eta=0.1$, $c_+=1.426$, $\diam(\M)=\pi$ and $n=256$ requires $\delta_f>2.8$, while $\delta_f\le\mathrm{range}(f)=1$. The bound of Theorem~\ref{quant-lipschitz} is below $\diam(\M)^p$ only when $\|f-f'\|_\infty<\eta\,c_-\,d_{\min}/(2(n-1))$. In a separate sweep over $\eta\in[3.3\times10^{-7},4.8\times10^{-4}]$ with a spectrally normalized slicer, the bound of Theorem~\ref{quant-consistency} is below $\diam(\M)^p$, but the bias $|J_\eta-\STP_p^p|$ is not measurable above Monte Carlo error at any of these $\eta$.
+
+\paragraph{Training-free baselines.} To select each baseline, we rank the $1024$ candidates by the unperturbed cost and, separately, by $J_\eta$ estimated with $128$ Monte Carlo samples. We score both selected candidates with the $400$ Monte Carlo samples used for every other slicer and report the lower cost. Ranking by a $128$-sample estimate alone and rescoring with $400$ samples biases the reported cost upward by regression to the mean. A unit-norm direction $\theta$ is not range-normalized, so $\eta$ is a different fraction of its range than of the range of a trained slicer. The untrained slicers satisfy $\mathrm{range}(f)=1$, so the second baseline has the same effective $\eta$ as the trained slicers.
+
+\subsection{Hyperparameters}
+
+Table~\ref{tab:hyper} lists the settings shared by both surfaces and Table~\ref{tab:hyper-bumpy} the settings specific to $\Mh$. The two experiments differ only in the cost matrix, the slicer input, and the construction of $\Phi$.
+
+\begin{table}[h]
+    \caption[Hyperparameters for the spherical drift experiments]{Hyperparameters for both surfaces. Table~\ref{tab:hyper-bumpy} gives the cost and slicer input on $\Mh$.}
+    \label{tab:hyper}
+    \centering
+    \small
+    \begin{tabular}{ll}
+        \toprule
+        Samples per distribution $n$ & 256 \\
+        Number of tasks & 7 \\
+        Rotation per task & $10^\circ$ about the axis $(1.0,\,0.3,\,-0.2)$ \\
+        Source & $6$ von Mises--Fisher components on a fixed latitude, $\kappa$ annealed from $60$ to $40$ \\
+        Target & spherical spiral, $3$ windings, ambient noise $0.02$ \\
+        Order $p$ / cost & $2$ / geodesic, $d(x,y)=\arccos\langle x,y\rangle$ \\
+        Slicer architecture & MLP with skip connections, hidden widths $64\text{-}128\text{-}128\text{-}64$, $\sin$ activation \\
+        Smoothing & LapSum bandwidth $\alpha=1/\kappa$, $\kappa=200$, two-branch estimator \\
+        Perturbation level $\eta$ & $0.1$ \\
+        Slicer normalization & $f=\tilde f/\mathrm{range}(\tilde f)$, range excluded from the gradient \\
+        Optimizer & AdamW, learning rate $10^{-3}$, multiplied by $0.9$ every $500$ iterations \\
+        Iterations per task & $1500$, full batch \\
+        Monte Carlo samples for $J_\eta$ & $400$ \\
+        Seeds & $10$ (Section~\ref{sec:transfer}), $20$ (Section~\ref{sec:epstau}), over $5$ height fields on $\Mh$ \\
+        OT solvers & POT \texttt{ot.emd2} (exact), \texttt{ot.emd\_1d} (sliced) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[h]
+    \caption[Additional hyperparameters for the bumpy sphere]{Additional hyperparameters for $\Mh$.}
+    \label{tab:hyper-bumpy}
+    \centering
+    \small
+    \begin{tabular}{ll}
+        \toprule
+        Height field $h$ & $\sum_{\ell=2}^{8}\sum_{|m|\le\ell}a_{\ell m}Y_{\ell m}$, $a_{\ell m}\sim\mathcal N(0,\ell^{-4})$, rescaled to $\max|h|=0.3$ \\
+        & one realization per seed, fixed across tasks \\
+        Background cloud & $N=2\times10^4$ Fibonacci points on $\mathbb S^2$ mapped to $\Mh$ \\
+        Sample placement & task supports snapped to distinct cloud points\\
+        Graph & $k=16$ nearest neighbors, symmetrized, ambient edge lengths \\
+        Bandwidth $\sigma$ & median $k$-th neighbor distance, $0.057$ \\
+        Cost & $d_g^2$, with $d_g$ the graph shortest-path distance \\
+        Laplacian & Coifman--Lafon $\alpha=1$, symmetric normalization, top $K+1$ eigenpairs \\
+        Feature map & $\Phi_{K,t}$ of \eqref{heat-embedding}, $K=8$, tail ratio $r=0.05$, rescaled to mean $\|\Phi\|=1$ \\
+        Slicer input & $\Phi(x)\in\mathbb R^K$ \\
+        Drift evaluation set & $4096$ cloud points, fixed per seed \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Per-task costs}
+
+Table~\ref{tab:costs} gives the values in Figure~\ref{fig:transfer-both} and the
+$t=0$ column, where no transferred slicer exists.
+
+\begin{table}[h]
+        \caption[Per-task $J_\eta$ relative to exact OT on both surfaces]{$J_\eta$ at $\eta=0.1$ relative to exact OT, mean $\pm$ one sample standard deviation over ten seeds.}
+    \label{tab:costs}
+    \centering
+    \setlength{\tabcolsep}{3pt}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{lccccccc}
+        \toprule
+        Slicer & $t=0$ & $t=1$ & $t=2$ & $t=3$ & $t=4$ & $t=5$ & $t=6$ \\
+        \midrule
+        \multicolumn{8}{l}{Sphere $\mathbb S^2$}\\
+        Random & 2.69\,\tiny$\pm$0.22 & 2.61\,\tiny$\pm$0.21 & 2.72\,\tiny$\pm$0.25 & 2.68\,\tiny$\pm$0.15 & 2.69\,\tiny$\pm$0.17 & 2.82\,\tiny$\pm$0.20 & 2.97\,\tiny$\pm$0.22 \\
+        Transferred $f^\star_{t-1}$ & \multicolumn{1}{c}{n/a} & 2.05\,\tiny$\pm$0.09 & 2.13\,\tiny$\pm$0.09 & 2.17\,\tiny$\pm$0.10 & 2.21\,\tiny$\pm$0.08 & 2.27\,\tiny$\pm$0.11 & 2.33\,\tiny$\pm$0.10 \\
+        Warm $f^\star_t$ & 1.95\,\tiny$\pm$0.06 & 2.01\,\tiny$\pm$0.05 & 2.06\,\tiny$\pm$0.07 & 2.09\,\tiny$\pm$0.08 & 2.18\,\tiny$\pm$0.09 & 2.25\,\tiny$\pm$0.06 & 2.18\,\tiny$\pm$0.08 \\
+        Cold & 1.96\,\tiny$\pm$0.11 & 1.99\,\tiny$\pm$0.06 & 1.99\,\tiny$\pm$0.07 & 2.04\,\tiny$\pm$0.08 & 2.02\,\tiny$\pm$0.08 & 2.10\,\tiny$\pm$0.08 & 2.10\,\tiny$\pm$0.08 \\
+        Best of $1024$ directions & 2.30 & 2.33 & 2.32 & 2.34 & 2.40 & 2.40 & 2.43 \\
+        Best of $1024$ untrained slicers & 2.35 & 2.37 & 2.36 & 2.39 & 2.44 & 2.46 & 2.47 \\
+        \midrule
+        \multicolumn{8}{l}{Bumpy sphere $\Mh$}\\
+        Random & 2.73\,\tiny$\pm$0.21 & 2.68\,\tiny$\pm$0.19 & 2.60\,\tiny$\pm$0.15 & 2.80\,\tiny$\pm$0.26 & 2.79\,\tiny$\pm$0.21 & 2.69\,\tiny$\pm$0.27 & 2.76\,\tiny$\pm$0.23 \\
+        Transferred $f^\star_{t-1}$ & \multicolumn{1}{c}{n/a} & 2.07\,\tiny$\pm$0.08 & 2.04\,\tiny$\pm$0.07 & 2.10\,\tiny$\pm$0.10 & 2.17\,\tiny$\pm$0.10 & 2.22\,\tiny$\pm$0.09 & 2.28\,\tiny$\pm$0.12 \\
+        Warm $f^\star_t$ & 1.97\,\tiny$\pm$0.08 & 1.98\,\tiny$\pm$0.08 & 2.00\,\tiny$\pm$0.07 & 2.04\,\tiny$\pm$0.11 & 2.14\,\tiny$\pm$0.08 & 2.20\,\tiny$\pm$0.11 & 2.29\,\tiny$\pm$0.12 \\
+        Cold & 1.99\,\tiny$\pm$0.11 & 1.99\,\tiny$\pm$0.05 & 1.98\,\tiny$\pm$0.09 & 1.96\,\tiny$\pm$0.05 & 2.07\,\tiny$\pm$0.08 & 2.04\,\tiny$\pm$0.06 & 2.13\,\tiny$\pm$0.07 \\
+        Best of $1024$ directions & 2.32 & 2.33 & 2.31 & 2.34 & 2.42 & 2.43 & 2.47 \\
+        Best of $1024$ untrained slicers & 2.33 & 2.35 & 2.33 & 2.35 & 2.42 & 2.44 & 2.47 \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\subsection{The bumpy sphere and its spectrum}
+\label{app-bumpy}
+
+At $h\equiv0$, over three samples of the task supports, the graph geodesic reproduces $\arccos\langle x,y\rangle$ with median relative error $1.2\%$, $95$th-percentile relative error $3.2\%$ and maximum relative error $7.0\%$, and reproduces the exact OT cost with relative error $3.63\%$. On average the graph geodesic overestimates $\arccos\langle x,y\rangle$ by $1.4\%$. The graph gives the $\ell=1$ eigenvalue triple of $\mathbb S^2$ as $(7.53,7.79,7.79)\times10^{-4}$, with mean $7.70\times10^{-4}$, and on $\Mh$ the triple splits into $(7.12,7.69,8.24)\times10^{-4}$. Within a degenerate eigenspace $\Phi$ is determined only up to an orthogonal transformation, so this splitting determines the individual eigenvectors on $\Mh$. For the same reason Proposition~\ref{general-equivariance} uses whole eigenspaces.
+
+Admissibility requires the estimated $\Phi$ to be injective. Injectivity of an immersion is an open condition in $C^1$, and the available convergence results are in $L^2$ and in $L^\infty$, with approximate $C^{0,1}$ rates \citep{calder2020lipschitz}. The available results do not give convergence in $C^1$, so for the estimated map of Section~\ref{sec:constants} we check that the measured $c_\Phi$ is positive on sampled pairs.
+
+Figure~\ref{fig:bumpy-manifold} shows the surface and three eigenvectors of the graph Laplacian, and Figure~\ref{fig:bumpy-tasks} the drifting measures with the exact OT plan.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig_bumpy_manifold.png}
+    \caption[The bumpy sphere $\Mh$ and three graph-Laplacian eigenvectors]{The surface $\Mh$ colored by $h$, and three eigenvectors of the normalized graph Laplacian with their eigenvalues.}
+    \label{fig:bumpy-manifold}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig_bumpy_tasks.png}
+    \caption[Drift tasks on $\Mh$ with the exact geodesic plan]{Tasks $t\in\{0,3,6\}$ on $\Mh$, with source (red), target (green), and exact OT plan (gray).}
+    \label{fig:bumpy-tasks}
+\end{figure}
+
+\subsection{Additional figures}
+
+Figure~\ref{fig:distortion} shows the feature-map constants and Figure~\ref{fig:bumpy-ablateK} the feature-dimension ablation of Section~\ref{sec:constants}. Figures~\ref{fig:plans} and~\ref{fig:plans-bumpy} show the induced plans on both surfaces.
+
+\begin{figure}[t]
+    \centering
+    \begin{minipage}[b]{0.52\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/fig_bumpy_distortion.png}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.44\linewidth}
+        \centering
+        \small
+        \begin{tabular}{ccccc}
+            \toprule
+            $K$ & $r$ & $c_\Phi$ & $L_\Phi$ & $L_\Phi/c_\Phi$ \\
+            \midrule
+            4  & 0.2  & 0.537 & 1.406 & 2.62 \\
+            4  & 0.05 & 0.521 & 1.470 & 2.82 \\
+            4  & 0.01 & 0.500 & 1.548 & 3.10 \\
+            8  & 0.2  & 0.600 & 1.458 & 2.43 \\
+            8  & 0.05 & 0.536 & 1.450 & 2.71 \\
+            8  & 0.01 & 0.511 & 1.508 & 2.95 \\
+            16 & 0.2  & 0.501 & 2.050 & 4.09 \\
+            16 & 0.05 & 0.540 & 1.724 & 3.19 \\
+            16 & 0.01 & 0.580 & 1.521 & 2.62 \\
+            \bottomrule
+        \end{tabular}
+        \vspace{6pt}
+    \end{minipage}
+    \caption[Feature-map constants $c_\Phi$ and $L_\Phi$ on $\Mh$]{The plot shows $\|\Phi(x)-\Phi(x')\|_2$ against $d_g(x,x')$ for $2\times10^4$ random pairs with $K=8$ and $r=0.05$. The table gives the constants over $K$ and the tail ratio $r = e^{-(\lambda_K-\lambda_1)t/2}$, from $10^4$ pairs. $\Phi$ is rescaled to mean $\|\Phi\|=1$, and pairs closer than twice the graph bandwidth are excluded.}
+    \label{fig:distortion}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.72\linewidth]{figures/fig_bumpy_ablateK.png}
+        \caption[Feature-dimension ablation over $K$]{$J_\eta$ of the transferred slicer relative to exact OT over the feature dimension $K$, mean $\pm$ one sample standard deviation over five seeds.}
+    \label{fig:bumpy-ablateK}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig_sliced_plans.png}
+    \caption[Induced sliced plans on the sphere at $\eta=0.1$]{Plans on $\mathbb S^2$ for tasks $t \in \{0, 3, 6\}$ and one seed, for exact OT (top) and the barycenter $\bar\gamma$ at $\eta=0.1$ (bottom). The source is red and the target is green.}
+    \label{fig:plans}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig_bumpy_plans.png}
+    \caption[Induced sliced plans on $\Mh$ at $\eta=0.1$]{Plans on $\Mh$ with cost $d_g$ for exact OT (top) and the barycenter $\bar\gamma$ at $\eta=0.1$ (bottom), for one seed. Paths are $k$-NN graph shortest paths.}
+    \label{fig:plans-bumpy}
+\end{figure}
+
+\subsection{Additional results for Section~\ref{sec:constants}}
+\label{app-constants}
+
+\paragraph{Sampled constants.} A sample minimum overestimates the infimum and a sample maximum underestimates the supremum, so $2.73$ is a lower bound on the distortion. Each pair has one endpoint among $128$ source points and the other in the full cloud, at a single seed, so the extrema are less stable than the quantile ratio.
+
+\paragraph{Feature dimension and tail ratio.} Varying $K$ and the tail ratio $r$ gives distortion between $2.43$ and $4.09$ over $10^4$ pairs. At each of $K=4$, $8$ and $16$, the transferred slicer has lower cost than the random slicer in all $30$ seed--task cells, a paired $t$-test across seeds gives $p<0.05$ at every task, and the largest $p$ is $0.037$, at $K=8$. The transferred cost ranges from $2.02$ to $2.38$ times exact OT (Figure~\ref{fig:bumpy-ablateK}). Since $t=-2\log r/(\lambda_K-\lambda_1)$, the heat scale changes with both $K$ and $r$. The calibration of Appendix~\ref{app-bumpy} gives the $\ell=1$ eigenvalue of $\mathbb S^2$ as $7.70\times10^{-4}$ in graph units, against its true value $2$. With this conversion, the $K=8$ settings correspond to $t\approx0.71$, $1.32$ and $2.02$, so the diffusion length $\sqrt{2t}$ is of order $1$ on a surface of diameter $\pi$. Proposition~\ref{curvature-constants} is an expansion as $t\to0$, so these settings do not test it. The $K=16$ settings reach $t\approx0.19$ to $0.54$, but $K_0(\M,t)$ in Lemma~\ref{tail-truncation} increases as $t\to0$, and the smallest $t$ gives the largest distortion, $4.09$.
+
+\paragraph{Ground cost and feature map.} The intrinsic construction differs from the ambient one in both the ground cost and the feature map. To separate the two, we compare four configurations on the same tasks, all scored in $J_\eta$ relative to exact OT under $d_g$. These are $\Phi_{K,t}$ with cost $d_g$, the ambient inclusion $\Mh\hookrightarrow\mathbb R^3$ with $d_g$, the ambient inclusion with the chordal cost, and $\Phi_{K,3}$ with $d_g$, which matches the ambient input dimension. We use five seeds per surface and paired $t$-tests over seeds on the cost ratios.
+
+On $\Mh$, where $d_g$ exceeds the chordal distance by at most a factor of $1.9$, the four configurations do not differ significantly. The cost with $\Phi_{K,t}$ is $1.1\%$ higher than with the ambient inclusion ($p=0.29$), the two differ by $0.2\%$ at matched dimension ($p=0.80$), and training with $d_g$ lowers the cost by $1.8\%$ relative to the chordal cost ($p=0.063$). On a rougher surface, where this factor reaches $10.5$, training with $d_g$ lowers the cost by $14.0\%$ ($p=0.032$), and at fixed cost $d_g$, $\Phi_{K,t}$ lowers it by $2.8\%$ relative to the ambient inclusion ($p=0.052$). The geodesic ground cost therefore lowers $J_\eta$ significantly, and the spectral feature map gives no significant change when an ambient embedding is available. The spectral feature map is intended for manifolds known only through samples (Remark~\ref{estimability}), and both test surfaces have an ambient embedding.
+
+\paragraph{Timing.} Evaluating a transferred slicer, which consists of evaluating the network, adding the perturbation, two sorts and a gather, takes $0.57$ ms at $n=256$, $1.5$ ms at $n=1024$ and $2.7$ ms at $n=4096$ on eight CPU threads. Exact OT takes $3.2$ ms, $100$ ms and $3.7$ s at these sizes (Figure~\ref{fig:timing}). The transferred slicer reaches $2.04$ to $2.33$ times exact OT across the sequence (Table~\ref{tab:costs}). We run Sinkhorn with entropic regularization from $0.005$ to $0.2$ and stopping tolerance on the marginals from $10^{-9}$ to $10^{-3}$. The fastest setting with cost at most $2.04$ times exact OT takes $0.4$ ms, $5.7$ ms and $68$ ms at the three sizes. Sinkhorn is slightly faster at $n=256$ and the slicer is about $25\times$ faster at $n=4096$. At $n=4096$ this setting (regularization $0.1$, tolerance $10^{-3}$) reaches $1.81$ times exact OT and is the fastest setting tested. Timings are medians over five seeds. The cost ratios come from Table~\ref{tab:costs}, and the timings are measured on a separate, larger cloud. These timings exclude training, which takes about $17$ s and is amortized across tasks on the same manifold, and the graph geodesic, which requires one shortest-path computation per support point.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.78\linewidth]{figures/fig_timing.pdf}
+    \caption[Time per plan for the transferred slicer, Sinkhorn and exact OT]{Time to compute one plan on $\Mh$, median over five seeds on eight CPU threads, with bar labels in milliseconds. Sinkhorn is the fastest setting tested with cost at most $2.04$ times exact OT. Times exclude training and the graph geodesic.}
+    \label{fig:timing}
+\end{figure}
+
+\subsection{Multiple comparisons}
+\label{app-fdr}
+
+We control the false discovery rate over the six hypotheses of Sections~\ref{sec:transfer} and~\ref{sec:epstau} with the Benjamini--Hochberg procedure. The six hypotheses are transferred against random on each surface, warm against cold on each surface, the $\varepsilon$--$\tau$ correlation, and transferred against random at $90^\circ$. At $q=0.05$, four remain significant, namely transferred against random on each surface, the $\varepsilon$--$\tau$ correlation, and warm against cold on $\mathbb S^2$. These four are also significant at the Bonferroni threshold $0.05/6$. The other two are warm against cold on $\Mh$ ($p=0.065$) and transferred against random at $90^\circ$ ($p=0.98$).
+
+\end{document}

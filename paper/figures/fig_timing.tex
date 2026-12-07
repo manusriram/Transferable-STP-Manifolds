@@ -1,0 +1,37 @@
+% Timing comparison for Appendix B.6. Data: main/results/scaling.json (experiments/controls/run_scaling.py),
+% medians over 5 seeds, 8 CPU threads. Sinkhorn = fastest setting with cost <= 2.04x exact OT.
+\documentclass[border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{cTrans}{RGB}{76,114,176}
+\definecolor{cSink}{RGB}{221,132,82}
+\definecolor{cExact}{RGB}{122,122,122}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  width=10cm, height=5.2cm,
+  ybar=7pt, bar width=10pt,
+  ymode=log, log origin=infty, ymin=0.2, ymax=10000,
+  ytick={1,10,100,1000,10000}, yticklabels={1 ms,10 ms,100 ms,1 s,10 s},
+  yminorticks=false, ymajorgrids, grid style={black!12},
+  symbolic x coords={256,1024,2048,4096}, xtick=data, enlarge x limits=0.18,
+  xlabel={support size $n$}, ylabel={time per plan},
+  axis lines*=left, tick style={black!70}, axis line style={black!70},
+  tick label style={font=\small}, label style={font=\small},
+  legend style={font=\small, draw=none, fill=none, at={(0.5,1.02)}, anchor=south, legend columns=3,
+    /tikz/every even column/.append style={column sep=8pt}},
+  legend image code/.code={\draw[#1, draw=none] (0cm,-0.1cm) rectangle (0.3cm,0.1cm);},
+  nodes near coords, point meta=explicit symbolic,
+  every node near coord/.append style={font=\scriptsize, black!80},
+]
+\addplot[fill=cTrans, draw=none] coordinates {(256,0.567)[0.57] (1024,1.541)[1.5] (2048,1.872)[1.9] (4096,2.717)[2.7]};
+\addlegendentry{transferred slicer}
+\addplot[fill=cSink, draw=none] coordinates {(256,0.43)[0.43] (1024,5.71)[5.7] (2048,23.75)[24] (4096,67.97)[68]};
+\addlegendentry{Sinkhorn, cost $\le 2.04\times$ exact OT}
+\addplot[fill=cExact, draw=none] coordinates {(256,3.2)[3.2] (1024,100.0)[100] (2048,572.4)[572] (4096,3698.4)[3698]};
+\addlegendentry{exact OT}
+\end{axis}
+\end{tikzpicture}
+\end{document}
