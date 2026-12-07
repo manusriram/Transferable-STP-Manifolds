@@ -1,0 +1,44 @@
+\subsection{Multiplicity over the load-bearing family}
+\label{app-multiplicity}
+
+Section~\ref{sec:transfer} reports many $p$-values, all from the same five seeds. The table
+names the distinct hypotheses the paper argues from --- one per claim, not one per task ---
+and applies Benjamini--Hochberg at $q=0.05$: with $m=16$ tests ordered so that
+$p_{(1)}\le\dots\le p_{(m)}$, let $k$ be the largest index with $p_{(k)}\le kq/m$;
+hypotheses $1,\dots,k$ are rejected. The last column is the Bonferroni threshold
+$q/m=0.0031$.
+
+The family includes the controls whose null results the paper leans on, not only the claims
+it wants to be true. That matters: Benjamini--Hochberg gets \emph{stricter} as tests are
+added, so restricting to the positive claims alone would raise the count surviving from
+$7$ to $9$. We report the larger family. Produced by \texttt{stats\_report.py}.
+
+\begin{table}[h]
+    \caption{The load-bearing tests of Sections~\ref{sec:transfer}--\ref{sec:epstau} under
+    Benjamini--Hochberg at $q=0.05$, ordered by $p$. Rows $8$ and below fall.}
+    \label{tab:multiplicity}
+    \centering
+    \small
+    \begin{tabular}{rlcccc}
+        \toprule
+        & claim & $p$ & BH threshold & BH & Bonf. \\
+        \midrule
+        $1$ & transfer beats random, $\mathbb S^2$ & $0.00012$ & $0.0031$ & $\checkmark$ & $\checkmark$ \\
+        $2$ & degradation with $\tau$, $\Mh$ & $0.00017$ & $0.0063$ & $\checkmark$ & $\checkmark$ \\
+        $3$ & transfer beats random, $\Mh$ & $0.00069$ & $0.0094$ & $\checkmark$ & $\checkmark$ \\
+        $4$ & warm chain degrades, $\Mh$ & $0.00258$ & $0.0125$ & $\checkmark$ & $\checkmark$ \\
+        $5$ & transfer survives tripled drift & $0.00918$ & $0.0156$ & $\checkmark$ & --- \\
+        $6$ & degradation with $\tau$, $\mathbb S^2$ & $0.01091$ & $0.0188$ & $\checkmark$ & --- \\
+        $7$ & geodesic cost helps on rough M & $0.01681$ & $0.0219$ & $\checkmark$ & --- \\
+        $8$ & degradation with $\tau$ in $J_\eta$ & $0.03602$ & $0.0250$ & --- & --- \\
+        $9$ & warm chain degrades, $\mathbb S^2$ & $0.03765$ & $0.0281$ & --- & --- \\
+        $10$ & feature map helps on rough M & $0.06421$ & $0.0312$ & --- & --- \\
+        $11$ & warm vs cold, scale-controlled & $0.16889$ & $0.0344$ & --- & --- \\
+        $12$ & feature map vs ambient at dim 3 & $0.30113$ & $0.0375$ & --- & --- \\
+        $13$ & warm vs cold, linear surrogate & $0.34138$ & $0.0406$ & --- & --- \\
+        $14$ & chain control trend & $0.36694$ & $0.0438$ & --- & --- \\
+        $15$ & intrinsic vs Euclidean on $\Mh$ & $0.65778$ & $0.0469$ & --- & --- \\
+        $16$ & warm vs cold, $\alpha$-tracked & $0.76753$ & $0.0500$ & --- & --- \\
+        \bottomrule
+    \end{tabular}
+\end{table}

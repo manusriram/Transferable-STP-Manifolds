@@ -1,0 +1,21 @@
+\begin{table}[t]
+    \caption{Initial transport cost $\langle \pi_f, d^2\rangle$ (mean $\pm$ std over 5 seeds) on each drift
+    task, evaluated \emph{before} optimization on task $t$. Transferred initialization uses
+    $f^\star_{t-1}$ and is defined for $t\ge1$. \textsc{min-STP (converged)} is the same slicer
+    trained to convergence on task $t$, i.e. the best cost this method attains; exact OT is the
+    lower bound of Eq.~\eqref{sandwich}. Lower is better.}
+    \label{tab:costs}
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lccccccc}
+        \toprule
+        Initialization & $t=0$ & $t=1$ & $t=2$ & $t=3$ & $t=4$ & $t=5$ & $t=6$ \\
+        \midrule
+        Random & 1.944\,\tiny$\pm$0.049 & 2.061\,\tiny$\pm$0.202 & 2.044\,\tiny$\pm$0.166 & 2.113\,\tiny$\pm$0.269 & 1.943\,\tiny$\pm$0.262 & 2.139\,\tiny$\pm$0.199 & 2.139\,\tiny$\pm$0.162 \\
+        Transferred & \multicolumn{1}{c}{n/a} & 1.233\,\tiny$\pm$0.144 & 1.350\,\tiny$\pm$0.219 & 1.406\,\tiny$\pm$0.194 & 1.425\,\tiny$\pm$0.323 & 1.414\,\tiny$\pm$0.290 & 1.474\,\tiny$\pm$0.263 \\
+        min-STP (converged) & 0.867\,\tiny$\pm$0.022 & 1.118\,\tiny$\pm$0.239 & 1.067\,\tiny$\pm$0.110 & 1.183\,\tiny$\pm$0.365 & 1.110\,\tiny$\pm$0.172 & 1.135\,\tiny$\pm$0.201 & 1.429\,\tiny$\pm$0.307 \\
+        Exact OT & 0.779\,\tiny$\pm$0.011 & 0.768\,\tiny$\pm$0.005 & 0.782\,\tiny$\pm$0.009 & 0.761\,\tiny$\pm$0.013 & 0.751\,\tiny$\pm$0.014 & 0.747\,\tiny$\pm$0.010 & 0.739\,\tiny$\pm$0.011 \\
+        \bottomrule
+    \end{tabular}
+\end{table}

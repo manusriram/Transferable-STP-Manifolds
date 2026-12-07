@@ -1,0 +1,69 @@
+{
+ "rows": [
+  {
+   "seed": 31000,
+   "surface": 0,
+   "lip_lower_bound": 1.5730637257218227,
+   "range": 0.9997037053108215
+  },
+  {
+   "seed": 31001,
+   "surface": 1,
+   "lip_lower_bound": 1.2299004171055046,
+   "range": 0.9963749647140503
+  },
+  {
+   "seed": 31002,
+   "surface": 2,
+   "lip_lower_bound": 1.965927338153121,
+   "range": 0.9989417791366577
+  },
+  {
+   "seed": 31003,
+   "surface": 3,
+   "lip_lower_bound": 1.047923938685039,
+   "range": 1.0
+  },
+  {
+   "seed": 31004,
+   "surface": 4,
+   "lip_lower_bound": 1.4786854106862548,
+   "range": 0.9974305629730225
+  },
+  {
+   "seed": 31005,
+   "surface": 0,
+   "lip_lower_bound": 1.566019983418662,
+   "range": 1.0
+  },
+  {
+   "seed": 31006,
+   "surface": 1,
+   "lip_lower_bound": 1.0491357938744468,
+   "range": 1.0
+  },
+  {
+   "seed": 31007,
+   "surface": 2,
+   "lip_lower_bound": 1.5777306120765044,
+   "range": 1.0
+  },
+  {
+   "seed": 31008,
+   "surface": 3,
+   "lip_lower_bound": 1.7226733055210532,
+   "range": 1.0
+  },
+  {
+   "seed": 31009,
+   "surface": 4,
+   "lip_lower_bound": 1.850563561353183,
+   "range": 1.0
+  }
+ ],
+ "seeds": 10,
+ "lip_min": 1.047923938685039,
+ "lip_max": 1.965927338153121,
+ "lip_median": 1.5695418545702424,
+ "note": "max over sampled support pairs, i.e. a LOWER bound on Lip(f)"
+}
