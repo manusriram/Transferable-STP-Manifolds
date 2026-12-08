@@ -3,7 +3,7 @@
 Code and paper for *Transferable Sliced Transport Plans on Riemannian Manifolds*
 (Manu Sriram), NeurIPS 2026 Workshop on Geometric Distributional Deep Learning.
 
-**Paper:** [`paper/neurips_2026.pdf`](paper/neurips_2026.pdf)
+**Paper:** [`paper/neurips_2026.pdf`](paper/neurips_2026.pdf), https://gddl-neurips-2026.github.io/papers/97.pdf
 
 ## Summary
 
